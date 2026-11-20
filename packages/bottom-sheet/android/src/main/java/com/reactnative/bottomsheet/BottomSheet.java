@@ -142,7 +142,6 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
             calculateOffset();
             boolean offsetsChanged = previousExpandedOffset != expandedOffset || previousCollapsedOffset != collapsedOffset;
 
-            getViewTreeObserver().removeOnPreDrawListener(preDrawListener);
             int top = contentView.getTop();
             if (isFirstLayout || isContentHeightChanged || isParentHeightChanged) {
                 if (status == COLLAPSED || status == EXPANDED || status == HIDDEN) {
@@ -191,8 +190,6 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
                     child.offsetTopAndBottom(clampedTop - top);
                 }
             }
-            getViewTreeObserver().addOnPreDrawListener(preDrawListener);
-
             dispatchOnSlide(child.getTop());
         }
     }
@@ -207,6 +204,8 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        // Android merges a detached view's listeners into the window observer on attach.
+        getViewTreeObserver().addOnPreDrawListener(preDrawListener);
         if ((pendingCommand || status == SETTLING || status == DRAGGING) && contentView != null && layoutContentTop >= 0) {
             settleToStatus(contentView, pendingCommand || status == DRAGGING ? requestedStatus : settleTarget);
         }
@@ -240,14 +239,13 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
         }
     }
 
-    ViewTreeObserver.OnPreDrawListener preDrawListener = new ViewTreeObserver.OnPreDrawListener() {
-        @Override
-        public boolean onPreDraw() {
-            if (contentHeight != -1 && contentHeight != contentView.getHeight()) {
-                layoutChild();
-            }
-            return true;
+    private final ViewTreeObserver.OnPreDrawListener preDrawListener = () -> {
+        // Fabric can lay out asynchronously mounted content without relaying out this host.
+        // Observe the first nonzero height as well as changes after the initial layout.
+        if (getChildCount() == 1 && getChildAt(0).getHeight() != contentHeight) {
+            layoutChild();
         }
+        return true;
     };
 
     private void calculateOffset() {
@@ -307,6 +305,8 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
         requestId = id;
         eventSource = "command";
         pendingCommand = true;
+        // A request can arrive after the child is laid out but before the next draw.
+        if (contentView != null && layoutContentTop < 0) layoutChild();
         if (contentView == null || layoutContentTop < 0 || initialSettle != null) return;
         if (sameTarget && status == SETTLING) return;
         settleToStatus(contentView, target);
