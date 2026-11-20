@@ -45,7 +45,9 @@ using namespace facebook::react;
     UIView *_focusView;
 
     CADisplayLink *_displayLink;
-    UIView *_keyboardView;
+    UIView *_keyboardLayoutHost;
+    UIView *_keyboardPositionMarker;
+    UIView *_legacyKeyboardView;
     CGFloat _keyboardHeight;
 
     RNKeyboardAutoHandler *_autoHandler;
@@ -82,6 +84,8 @@ using namespace facebook::react;
 - (void)updateProps:(const facebook::react::Props::Shared &)props oldProps:(const facebook::react::Props::Shared &)oldProps {
 	const auto &oldViewProps = static_cast<const KeyboardInsetsViewProps &>(*_props);
 	const auto &newViewProps = static_cast<const KeyboardInsetsViewProps &>(*props);
+	const bool trackingChanged = newViewProps.mode != oldViewProps.mode ||
+		newViewProps.explicitly != oldViewProps.explicitly;
 
 	// `mode`
 	if (newViewProps.mode != oldViewProps.mode) {
@@ -99,6 +103,10 @@ using namespace facebook::react;
 	}
 
 	[super updateProps:props oldProps:oldProps];
+
+	if (trackingChanged) {
+		[self updateKeyboardPositionTracker];
+	}
 }
 
 - (void)updateTranslationY:(CGFloat)translationY {
@@ -148,17 +156,21 @@ using namespace facebook::react;
 }
 
 - (void)willMoveToWindow:(UIWindow *)newWindow {
-    if (!newWindow) {
+    [super willMoveToWindow:newWindow];
+    if (self.window && self.window != newWindow) {
         [[NSNotificationCenter defaultCenter] removeObserver:self name:UIKeyboardWillShowNotification object:nil];
         [[NSNotificationCenter defaultCenter] removeObserver:self name:UIKeyboardDidShowNotification object:nil];
         [[NSNotificationCenter defaultCenter] removeObserver:self name:UIKeyboardWillHideNotification object:nil];
         [[NSNotificationCenter defaultCenter] removeObserver:self name:UIKeyboardDidHideNotification object:nil];
         [self stopWatchKeyboardTransition];
+        [self removeKeyboardPositionTracker];
     }
 }
 
 - (void)didMoveToWindow {
+    [super didMoveToWindow];
     if (self.window) {
+        [self updateKeyboardPositionTracker];
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                      selector:@selector(keyboardWillShow:)
                                                          name:UIKeyboardWillShowNotification
@@ -189,7 +201,6 @@ using namespace facebook::react;
     }
 
     _focusView = focusView;
-    _keyboardView = [RNKeyboardInsetsView findKeyboardView];
 
     NSDictionary *userInfo = [notification userInfo];
     CGRect keyboardRect = [[userInfo objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue];
@@ -242,8 +253,6 @@ using namespace facebook::react;
         return;
     }
 
-    _keyboardView = [RNKeyboardInsetsView findKeyboardView];
-
     if ([self isAutoMode]) {
         [[self autoHandler] keyboardWillHide:_focusView keyboardHeight:_keyboardHeight];
     } else {
@@ -282,28 +291,93 @@ using namespace facebook::react;
 }
 
 
+- (BOOL)needsKeyboardPositionUpdates {
+    return ![self isAutoMode] || self.explicitly;
+}
+
+- (void)updateKeyboardPositionTracker {
+    if (![self needsKeyboardPositionUpdates]) {
+        [self stopWatchKeyboardTransition];
+        [self removeKeyboardPositionTracker];
+        return;
+    }
+
+    if (@available(iOS 17.0, *)) {
+        UIWindow *window = self.window;
+        if (!window || _keyboardLayoutHost) {
+            return;
+        }
+
+        // Use a stationary view in the same window so the measurement is
+        // independent of this component's keyboard avoidance transform.
+        UIView *host = [[UIView alloc] initWithFrame:window.bounds];
+        host.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        host.userInteractionEnabled = NO;
+        UIKeyboardLayoutGuide *guide = host.keyboardLayoutGuide;
+        guide.usesBottomSafeArea = NO;
+        guide.followsUndockedKeyboard = YES;
+
+        UIView *marker = [[UIView alloc] init];
+        marker.translatesAutoresizingMaskIntoConstraints = NO;
+        [host addSubview:marker];
+        [NSLayoutConstraint activateConstraints:@[
+            [marker.topAnchor constraintEqualToAnchor:guide.topAnchor],
+            [marker.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],
+            [marker.widthAnchor constraintEqualToConstant:0],
+            [marker.heightAnchor constraintEqualToConstant:0],
+        ]];
+
+        _keyboardLayoutHost = host;
+        _keyboardPositionMarker = marker;
+        [window addSubview:host];
+    }
+}
+
+- (void)removeKeyboardPositionTracker {
+    [_keyboardLayoutHost removeFromSuperview];
+    _keyboardLayoutHost = nil;
+    _keyboardPositionMarker = nil;
+}
+
 - (void)startWatchKeyboardTransition {
     [self stopWatchKeyboardTransition];
+    if (![self needsKeyboardPositionUpdates]) {
+        return;
+    }
+
+    if (@available(iOS 17.0, *)) {
+        if (!_keyboardPositionMarker) {
+            return;
+        }
+    } else {
+        // Before iOS 17 the guide can't track all the way to the window bottom.
+        _legacyKeyboardView = [RNKeyboardInsetsView findLegacyKeyboardView];
+        if (!_legacyKeyboardView) {
+            return;
+        }
+    }
+
     _displayLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(watchKeyboardTransition)];
     _displayLink.preferredFramesPerSecond = 120;
     [_displayLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
 }
 
 - (void)stopWatchKeyboardTransition {
-    if(_displayLink){
-        [_displayLink invalidate];
-        _displayLink = nil;
-    }
+    [_displayLink invalidate];
+    _displayLink = nil;
+    _legacyKeyboardView = nil;
 }
 
 - (void)watchKeyboardTransition {
-    if (_keyboardView == nil) {
+    UIView *marker = _keyboardPositionMarker ?: _legacyKeyboardView;
+    CALayer *presentationLayer = marker.layer.presentationLayer;
+    if (!presentationLayer) {
         return;
     }
 
-    CGFloat keyboardFrameY = [_keyboardView.layer presentationLayer].frame.origin.y;
-    CGFloat keyboardWindowH = _keyboardView.window.bounds.size.height;
-    [self handleKeyboardTransition:(keyboardWindowH - keyboardFrameY)];
+    CGFloat bottom = _keyboardPositionMarker ? CGRectGetMaxY(_keyboardLayoutHost.bounds)
+                                              : _legacyKeyboardView.window.bounds.size.height;
+    [self handleKeyboardTransition:MAX(bottom - CGRectGetMinY(presentationLayer.frame), 0)];
 }
 
 - (void)handleKeyboardTransition:(CGFloat)position {
@@ -329,7 +403,7 @@ BOOL hasAnyPrefix(NSArray<NSString *> *names, NSString *desc) {
 	return NO;
 }
 
-+ (UIView *)findKeyboardView {
++ (UIView *)findLegacyKeyboardView {
     NSArray<UIWindow *> *windows = UIApplication.sharedApplication.windows;
     for (UIWindow *window in windows) {
         if (hasAnyPrefix(@[@"<UITextEffectsWindow"], window.description)) {
