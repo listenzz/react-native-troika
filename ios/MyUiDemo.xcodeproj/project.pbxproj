@@ -13,6 +13,7 @@
 		91459E512605ACD000EFBE6E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 91459E502605ACD000EFBE6E /* Assets.xcassets */; };
 		91459E552605ACE600EFBE6E /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 91459E532605ACE600EFBE6E /* LaunchScreen.storyboard */; };
 		919EEED12EE5DC2C0012F79E /* AppDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = 919EEED02EE5DC2C0012F79E /* AppDelegate.mm */; };
+		919EEED42EE5DC2C0012F79E /* SceneDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = 919EEED32EE5DC2C0012F79E /* SceneDelegate.mm */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -26,6 +27,8 @@
 		91459E502605ACD000EFBE6E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = MyUiDemo/Assets.xcassets; sourceTree = "<group>"; };
 		91459E542605ACE600EFBE6E /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = MyUiDemo/Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		919EEED02EE5DC2C0012F79E /* AppDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = AppDelegate.mm; path = MyUiDemo/AppDelegate.mm; sourceTree = "<group>"; };
+		919EEED22EE5DC2C0012F79E /* SceneDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = SceneDelegate.h; path = MyUiDemo/SceneDelegate.h; sourceTree = "<group>"; };
+		919EEED32EE5DC2C0012F79E /* SceneDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = SceneDelegate.mm; path = MyUiDemo/SceneDelegate.mm; sourceTree = "<group>"; };
 		E122DC6660A2FD7515F28ED7 /* libPods-MyUiDemo.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-MyUiDemo.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
@@ -49,6 +52,8 @@
 				91459E502605ACD000EFBE6E /* Assets.xcassets */,
 				13B07FAF1A68108700A75B9A /* AppDelegate.h */,
 				919EEED02EE5DC2C0012F79E /* AppDelegate.mm */,
+				919EEED22EE5DC2C0012F79E /* SceneDelegate.h */,
+				919EEED32EE5DC2C0012F79E /* SceneDelegate.mm */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				13B07FB71A68108700A75B9A /* main.m */,
 				4F138FC854528B7C2A1E9420 /* PrivacyInfo.xcprivacy */,
@@ -251,6 +256,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				919EEED12EE5DC2C0012F79E /* AppDelegate.mm in Sources */,
+				919EEED42EE5DC2C0012F79E /* SceneDelegate.mm in Sources */,
 				13B07FC11A68108700A75B9A /* main.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -4461,10 +4461,10 @@ human-signals@^2.1.0:
   resolved "https://registry.yarnpkg.com/human-signals/-/human-signals-2.1.0.tgz#dc91fcba42e4d06e4abaed33b3e7a3c02f514ea0"
   integrity sha512-B4FFZ6q/T2jhhksgkbEW3HBvWIfDW85snkQgawt07S7J5QXTk6BkNV+0yAeZrM5QpMAdYlocGoljn0sJ/WQkFw==
 
-hybrid-navigation@4.0.2:
-  version "4.0.2"
-  resolved "https://registry.npmmirror.com/hybrid-navigation/-/hybrid-navigation-4.0.2.tgz#7f5ec02af49d5bca54835fb7ff79e6a44f5ce9f3"
-  integrity sha512-fsX2/WULLAnari5x/FVXBss3Kltq17uB7qGobcDoyDI8B2wCqAUNudeC/3vVnI1hx1xQ0d2JDy3/nXZp5h3DQg==
+hybrid-navigation@4.1.0:
+  version "4.1.0"
+  resolved "https://registry.npmmirror.com/hybrid-navigation/-/hybrid-navigation-4.1.0.tgz#3b3194d897b60a30a9b2a27fc6c948796fa6e23f"
+  integrity sha512-aR1auTIivLuVEoz5Mj7nYu0aH3PnA5zWxGyNXux3OfCtAEJYU2vjQhpzdAW03aYA4HQLaMg1jN9Ob87+Uf1YUw==
   dependencies:
     path-to-regexp "^8.3.0"
 
