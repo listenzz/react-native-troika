@@ -287,6 +287,23 @@ using namespace facebook::react;
 	return [self.header maxScrollRange];
 }
 
+- (BOOL)hasPullToRefreshFooter {
+	static Class footerClass = nil;
+	static dispatch_once_t onceToken;
+	dispatch_once(&onceToken, ^{
+		footerClass = NSClassFromString(@"RNPullToRefreshFooter");
+	});
+	if (!footerClass) {
+		return NO;
+	}
+	for (UIView *subview in self.main.subviews) {
+		if ([subview isKindOfClass:footerClass]) {
+			return YES;
+		}
+	}
+	return NO;
+}
+
 // main scrollView
 - (void)scrollViewDidScroll:(UIScrollView *)main {
 	CGFloat newOffset = main.contentOffset.y;
@@ -329,7 +346,7 @@ using namespace facebook::react;
 	}
 	
 	// 向上，target 可向上，main 保持 sticky
-	if (dy < 0 && gt(newOffset, [self headerScrollRange]) && lt(target.contentOffset.y, target.contentSize.height - target.frame.size.height)) {
+	if (dy < 0 && gt(newOffset, [self headerScrollRange]) && (![self hasPullToRefreshFooter] || lt(target.contentOffset.y, target.contentSize.height - target.frame.size.height))) {
 		main.contentOffset = CGPointMake(0, self.headerScrollRange);
 		_lastOffsetY = main.contentOffset.y;
 		return;

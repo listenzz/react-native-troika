@@ -36,7 +36,7 @@ public class PullToRefreshManager extends ViewGroupManager<PullToRefresh> implem
 	protected PullToRefresh createViewInstance(@NonNull ThemedReactContext reactContext) {
 		PullToRefresh pullToRefresh = new PullToRefresh(reactContext);
 		pullToRefresh.setEnableOverScrollBounce(false);
-		pullToRefresh.setEnableOverScrollDrag(true);
+		pullToRefresh.setEnableOverScrollDrag(false);
 		pullToRefresh.setEnableRefresh(false);
 		pullToRefresh.setEnableLoadMore(false);
 		return pullToRefresh;

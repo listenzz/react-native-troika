@@ -63,6 +63,13 @@ using namespace facebook::react;
 }
 
 - (void)unmountChildComponentView:(UIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index {
+	if (childComponentView == self.header) {
+		self.header.scrollView = nil;
+		self.header = nil;
+	} else if (childComponentView == self.footer) {
+		self.footer.scrollView = nil;
+		self.footer = nil;
+	}
 	[childComponentView removeFromSuperview];
 }
 
