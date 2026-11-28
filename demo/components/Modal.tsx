@@ -1,6 +1,7 @@
 import React, { PropsWithChildren } from 'react';
 import { useNavigator } from 'hybrid-navigation';
-import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { demoTheme } from './DemoKit';
 
 interface ModalProps {
 	cancelable?: boolean;
@@ -9,7 +10,6 @@ interface ModalProps {
 
 export function Modal(props: PropsWithChildren<ModalProps>) {
 	const { cancelable = true, style, children } = props;
-
 	const navigator = useNavigator();
 
 	const onPress = () => {
@@ -26,23 +26,36 @@ export function Modal(props: PropsWithChildren<ModalProps>) {
 	);
 }
 
+const modalShadow = Platform.select({
+	ios: {
+		shadowColor: '#0F172A',
+		shadowOpacity: 0.16,
+		shadowRadius: 24,
+		shadowOffset: { width: 0, height: 12 },
+	},
+	android: {
+		elevation: 8,
+	},
+	default: {},
+});
+
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
 		justifyContent: 'center',
 	},
 	overlay: {
-		position: 'absolute',
-		left: 0,
-		right: 0,
-		top: 0,
-		bottom: 0,
+		...StyleSheet.absoluteFill,
+		backgroundColor: 'rgba(15, 23, 42, 0.36)',
 	},
 	box: {
-		backgroundColor: '#FFFFFF',
-		borderRadius: 12,
-		marginHorizontal: 48,
-		minHeight: 160,
+		backgroundColor: demoTheme.colors.surface,
+		borderRadius: 22,
+		marginHorizontal: 32,
+		minHeight: 168,
 		overflow: 'hidden',
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: demoTheme.colors.lineSoft,
+		...modalShadow,
 	},
 });

@@ -90,6 +90,7 @@ function Home() {
 			title="PullToRefresh"
 			subtitle="下拉刷新在不同容器中的交互样例"
 			eyebrow="Refresh"
+			sectionLabel="刷新场景"
 			data={data}
 			accentColor={demoTheme.colors.cyan}
 			onItemPress={item => navigator.push(item.routeName)}

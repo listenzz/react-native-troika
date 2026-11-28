@@ -1,6 +1,7 @@
 import React from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Picker, { PickerItem } from '@sdcx/wheel-picker';
+import { demoTheme } from '../components/DemoKit';
 
 function genItems(len: number) {
 	const items: PickerItem<number>[] = [];
@@ -36,7 +37,7 @@ export default function TimePicker(props: TimePickerProps) {
 
 	return (
 		<View style={[styles.compose, style]}>
-			<View style={styles.curtain} />
+			<View style={styles.curtain} pointerEvents="none" />
 			<Picker
 				testID="hour-picker"
 				selectedValue={hour}
@@ -46,6 +47,7 @@ export default function TimePicker(props: TimePickerProps) {
 				items={hours}
 				cyclic
 			/>
+			<Text style={styles.colon}>:</Text>
 			<Picker
 				testID="minute-picker"
 				selectedValue={minute}
@@ -69,16 +71,24 @@ const styles = StyleSheet.create({
 	curtain: {
 		position: 'absolute',
 		left: 12,
+		right: 12,
 		height: 40,
-		width: '100%',
-		backgroundColor: '#F2F5F7',
-		borderRadius: 8,
+		backgroundColor: demoTheme.colors.surface,
+		borderRadius: 12,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: demoTheme.colors.line,
 	},
 	picker: {
 		flex: 1,
 	},
+	colon: {
+		color: demoTheme.colors.muted,
+		fontSize: 18,
+		fontWeight: '700',
+		paddingHorizontal: 4,
+	},
 	itemStyle: {
-		color: '#1A9EFF',
-		fontSize: 17,
+		color: demoTheme.colors.indigo,
+		fontSize: 18,
 	},
 });

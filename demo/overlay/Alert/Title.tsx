@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
+import { demoTheme } from '../../components/DemoKit';
 
 interface TitleProps {
 	title: string;
@@ -11,11 +12,11 @@ export default function Title({ title }: TitleProps) {
 
 const styles = StyleSheet.create({
 	title: {
-		color: '#1D2023',
-		fontSize: 17,
-		fontWeight: 'bold',
-		lineHeight: 26,
-		alignSelf: 'center',
-		marginVertical: 6,
+		color: demoTheme.colors.text,
+		fontSize: 18,
+		fontWeight: '700',
+		lineHeight: 24,
+		textAlign: 'center',
+		letterSpacing: -0.2,
 	},
 });

@@ -11,7 +11,10 @@ interface ModalButtonProps {
 export default function ModalButton(props: ModalButtonProps) {
 	const { text, onPress, buttonStyle, textStyle } = props;
 	return (
-		<Pressable style={[styles.button, buttonStyle]} onPress={onPress}>
+		<Pressable
+			style={({ pressed }) => [styles.button, buttonStyle, pressed && styles.pressed]}
+			onPress={onPress}
+		>
 			<Text style={[styles.text, textStyle]}>{text}</Text>
 		</Pressable>
 	);
@@ -23,8 +26,10 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		justifyContent: 'center',
 	},
-
+	pressed: {
+		backgroundColor: '#F8FAFC',
+	},
 	text: {
-		fontSize: 18,
+		fontSize: 16,
 	},
 });

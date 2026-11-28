@@ -7,6 +7,7 @@ import {
 	NavigationState,
 	SceneRendererProps,
 } from 'react-native-tab-view';
+import { demoTheme } from '../DemoKit';
 import Article from './Shared/Article';
 import Albums from './Shared/Albums';
 import Chat from './Shared/Chat';
@@ -24,14 +25,16 @@ const AutoWidthTabBarExample = () => {
 		{ key: 'contacts', title: 'Contacts' },
 		{ key: 'albums', title: 'Albums' },
 		{ key: 'chat', title: 'Chat' },
-		{ key: 'long', title: 'long long long title' },
-		{ key: 'medium', title: 'medium title' },
+		{ key: 'long', title: 'Featured Guide' },
+		{ key: 'medium', title: 'Notes' },
 	]);
 
 	const renderTabBar = (props: SceneRendererProps & { navigationState: State }) => (
 		<TabBar
 			{...props}
 			scrollEnabled
+			activeColor={demoTheme.colors.text}
+			inactiveColor={demoTheme.colors.muted}
 			indicatorStyle={styles.indicator}
 			style={styles.tabbar}
 			tabStyle={styles.tabStyle}
@@ -61,22 +64,26 @@ const AutoWidthTabBarExample = () => {
 };
 
 AutoWidthTabBarExample.title = 'Scrollable tab bar (auto width)';
-AutoWidthTabBarExample.backgroundColor = '#3f51b5';
+AutoWidthTabBarExample.backgroundColor = demoTheme.colors.surface;
 AutoWidthTabBarExample.appbarElevation = 0;
 
 export default AutoWidthTabBarExample;
 
 const styles = StyleSheet.create({
 	tabbar: {
-		backgroundColor: '#3f51b5',
+		backgroundColor: demoTheme.colors.surface,
+		borderBottomWidth: StyleSheet.hairlineWidth,
+		borderBottomColor: demoTheme.colors.line,
+		elevation: 0,
+		shadowOpacity: 0,
 	},
 	indicator: {
-		backgroundColor: '#ffeb3b',
-	},
-	label: {
-		fontWeight: '400',
+		backgroundColor: demoTheme.colors.indigo,
+		height: 3,
+		borderRadius: 1.5,
 	},
 	tabStyle: {
 		width: 'auto',
+		paddingHorizontal: 16,
 	},
 });

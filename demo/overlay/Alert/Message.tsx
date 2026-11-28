@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { demoTheme } from '../../components/DemoKit';
 
 interface MessageProps {
 	message: string;
@@ -15,12 +16,13 @@ export default function Message({ message }: MessageProps) {
 
 const styles = StyleSheet.create({
 	box: {
-		paddingHorizontal: 12,
+		marginTop: 8,
+		paddingHorizontal: 4,
 	},
 	message: {
-		color: '#1D2023',
-		fontSize: 15,
-		lineHeight: 25,
-		marginVertical: 6,
+		color: demoTheme.colors.muted,
+		fontSize: 14,
+		lineHeight: 21,
+		textAlign: 'center',
 	},
 });

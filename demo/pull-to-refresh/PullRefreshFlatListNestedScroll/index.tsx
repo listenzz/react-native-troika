@@ -5,7 +5,7 @@ import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
 import { FlatListPage, useDemoFlatlistData } from '../../components/FlatListPage';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
 import { LottiePullToRefreshFooter } from '../PullToRefresh/LottiePullToRefreshFooter';
-import { DemoSafeAreaView } from '../../components/DemoKit';
+import { DemoPill, DemoSafeAreaView, DemoTopBar, demoTheme } from '../../components/DemoKit';
 
 export function PullRefreshFlatListNestedScroll() {
 	const [refreshing, setRefreshing] = useState(false);
@@ -47,6 +47,7 @@ export function PullRefreshFlatListNestedScroll() {
 
 	return (
 		<DemoSafeAreaView edges={['top']}>
+			<DemoTopBar title="嵌套滚动 + 下拉刷新" subtitle="NestedScroll + FlatList" />
 			<NestedScrollView style={styles.coordinator}>
 				<NestedScrollViewHeader stickyHeaderBeginIndex={1}>
 					<Image
@@ -54,8 +55,9 @@ export function PullRefreshFlatListNestedScroll() {
 						style={styles.image}
 						resizeMode="cover"
 					/>
-					<View style={[styles.text]} collapsable={false}>
-						<Text>anchor</Text>
+					<View style={styles.stickyBar} collapsable={false}>
+						<Text style={styles.stickyTitle}>吸顶状态栏</Text>
+						<DemoPill label={`${flatlistData.length} 条`} color={demoTheme.colors.orange} />
 					</View>
 				</NestedScrollViewHeader>
 				<PullToRefresh
@@ -78,29 +80,31 @@ export function PullRefreshFlatListNestedScroll() {
 }
 
 const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		backgroundColor: '#FF0000',
-	},
 	coordinator: {
 		flex: 1,
-		backgroundColor: '#fff',
+		backgroundColor: demoTheme.colors.background,
 	},
 	refresh: {
 		flex: 1,
 	},
-	content: {
-		backgroundColor: '#0000FF',
-		justifyContent: 'center',
-		alignItems: 'center',
-	},
 	image: {
-		height: 160,
+		height: 164,
 		width: '100%',
 	},
-	text: {
-		paddingVertical: 20,
-		fontSize: 18,
+	stickyBar: {
+		height: 54,
+		paddingHorizontal: 16,
+		flexDirection: 'row',
+		alignItems: 'center',
+		justifyContent: 'space-between',
+		backgroundColor: demoTheme.colors.surface,
+		borderBottomWidth: StyleSheet.hairlineWidth,
+		borderBottomColor: demoTheme.colors.line,
+	},
+	stickyTitle: {
+		color: demoTheme.colors.text,
+		fontSize: 15,
+		fontWeight: '700',
 	},
 });
 

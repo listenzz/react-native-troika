@@ -9,7 +9,7 @@ import TabBar from '../../components/TabBar';
 import usePagerView from '../../components/usePagerView';
 import Contacts from '../../components/contacts/Contacts';
 import ContactsSectionList from '../../components/contacts/ContactsSectionList';
-import { DemoSafeAreaView } from '../../components/DemoKit';
+import { DemoSafeAreaView, DemoTopBar } from '../../components/DemoKit';
 
 const AnimatedPagerView = Animated.createAnimatedComponent<typeof PagerView>(PagerView);
 
@@ -30,6 +30,7 @@ export function NestedScrollPagerViewStickyHeader() {
 
 	return (
 		<DemoSafeAreaView edges={['top']}>
+			<DemoTopBar title="吸顶分页容器" subtitle="PagerView + StickyHeader" />
 			<NestedScrollView style={styles.nestedscroll}>
 				<NestedScrollViewHeader stickyHeaderBeginIndex={1}>
 					<Image

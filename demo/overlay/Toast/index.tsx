@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppRegistry, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppRegistry, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Overlay, OverlayProps } from '@sdcx/overlay';
 
 interface ToastProps {
@@ -10,32 +10,69 @@ interface ToastProps {
 }
 
 function ToastView({ overlayId, passThroughTouches, insets }: OverlayProps) {
-	console.log('id', overlayId, 'passThroughTouches', passThroughTouches, 'insets', insets);
 	const props = propsMap.get(overlayId);
-	const { message, onPress } = props || {};
+	const { message, position = 'center', onPress } = props || {};
+	const alignStyle =
+		position === 'top'
+			? { justifyContent: 'flex-start' as const, paddingTop: (insets?.top || 44) + 18 }
+			: position === 'bottom'
+			? { justifyContent: 'flex-end' as const, paddingBottom: (insets?.bottom || 24) + 32 }
+			: { justifyContent: 'center' as const };
+
 	return (
-		<View style={styles.container} pointerEvents={passThroughTouches ? 'box-none' : 'auto'}>
+		<View
+			style={[styles.container, alignStyle]}
+			pointerEvents={passThroughTouches ? 'box-none' : 'auto'}
+		>
 			<Pressable style={styles.box} onPress={onPress}>
+				<View style={styles.dot} />
 				<Text style={styles.message}>{message}</Text>
 			</Pressable>
 		</View>
 	);
 }
 
+const toastShadow = Platform.select({
+	ios: {
+		shadowColor: '#0F172A',
+		shadowOpacity: 0.24,
+		shadowRadius: 16,
+		shadowOffset: { width: 0, height: 8 },
+	},
+	android: {
+		elevation: 8,
+	},
+	default: {},
+});
+
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		justifyContent: 'center',
 		alignItems: 'center',
+		paddingHorizontal: 24,
 	},
 	box: {
-		backgroundColor: 'rgba(0,0,0,0.8)',
-		padding: 8,
-		paddingHorizontal: 16,
-		borderRadius: 8,
+		flexDirection: 'row',
+		alignItems: 'center',
+		backgroundColor: 'rgba(15, 23, 42, 0.92)',
+		paddingVertical: 12,
+		paddingHorizontal: 18,
+		borderRadius: 999,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: 'rgba(255, 255, 255, 0.14)',
+		gap: 8,
+		...toastShadow,
+	},
+	dot: {
+		width: 7,
+		height: 7,
+		borderRadius: 3.5,
+		backgroundColor: '#34D399',
 	},
 	message: {
-		color: 'white',
+		color: '#FFFFFF',
+		fontSize: 14,
+		fontWeight: '600',
 	},
 });
 
@@ -71,21 +108,21 @@ interface ToastConfig {
 
 const Toast = {
 	show: (config: ToastConfig) => {
-		const key = showInternal();
+		const id = showInternal();
 		const params = {
 			...config,
 			onPress: () => {
 				if (config.onPress) {
-					hideInternal(key);
+					hideInternal(id);
 					config.onPress();
 				}
 			},
 		};
-		propsMap.set(key, params);
+		propsMap.set(id, params);
 
 		if (config.duration) {
 			setTimeout(() => {
-				hideInternal(key);
+				hideInternal(id);
 			}, config.duration);
 		}
 	},

@@ -3,7 +3,7 @@ import { NavigationProps, withNavigationItem } from 'hybrid-navigation';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ImageCropView, { ObjectRect, OnCropEvent, ImageCropViewInstance } from '@sdcx/image-crop';
-import { DemoButton, demoTheme } from '../components/DemoKit';
+import { DemoButton, DemoTopBar, demoTheme } from '../components/DemoKit';
 
 interface Props extends NavigationProps {
 	fileUri: string;
@@ -31,7 +31,13 @@ function ImageCropPage({ fileUri, cropStyle, objectRect, navigator }: Props) {
 
 	return (
 		<View style={styles.container}>
-			<SafeAreaView edges={['top']} style={styles.topSafeArea} />
+			<SafeAreaView edges={['top']} style={styles.topSafeArea}>
+				<DemoTopBar
+					title={cropStyle === 'circular' ? '头像裁剪' : '照片裁剪'}
+					transparent
+					dark
+				/>
+			</SafeAreaView>
 			<ImageCropView
 				ref={cropViewRef}
 				style={styles.cropView}
@@ -51,23 +57,27 @@ function ImageCropPage({ fileUri, cropStyle, objectRect, navigator }: Props) {
 	);
 }
 
-export default withNavigationItem({})(ImageCropPage);
+export default withNavigationItem({
+	statusBarStyle: 'light-content',
+})(ImageCropPage);
 
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		justifyContent: 'flex-start',
-		alignItems: 'stretch',
+		backgroundColor: '#090D16',
 	},
 	topSafeArea: {
-		backgroundColor: '#000000',
+		backgroundColor: '#090D16',
 	},
 	cropView: {
 		flex: 1,
 	},
 	actionBar: {
-		paddingHorizontal: 16,
-		paddingVertical: 12,
-		backgroundColor: demoTheme.colors.surface,
+		paddingHorizontal: 18,
+		paddingTop: 14,
+		paddingBottom: 14,
+		backgroundColor: '#0F172A',
+		borderTopWidth: StyleSheet.hairlineWidth,
+		borderTopColor: 'rgba(255, 255, 255, 0.12)',
 	},
 });

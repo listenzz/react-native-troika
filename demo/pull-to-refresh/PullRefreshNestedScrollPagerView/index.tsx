@@ -10,7 +10,7 @@ import { ScrollViewPage } from '../../components/ScrollViewPage';
 import { WebViewPage } from '../../components/WebViewPage';
 import Contacts from '../../components/contacts/Contacts';
 import ContactsSectionList from '../../components/contacts/ContactsSectionList';
-import { DemoSafeAreaView } from '../../components/DemoKit';
+import { DemoSafeAreaView, DemoTopBar } from '../../components/DemoKit';
 
 const AnimatedPagerView = Animated.createAnimatedComponent<typeof PagerView>(PagerView);
 
@@ -40,7 +40,8 @@ export function PullRefreshNestedScrollPagerView() {
 
 	return (
 		<DemoSafeAreaView edges={['top']}>
-			<PullToRefresh style={{ flex: 1 }} refreshing={refreshing} onRefresh={beginRefresh}>
+			<DemoTopBar title="分页嵌套刷新" subtitle="PullRefresh + NestedScroll" />
+			<PullToRefresh style={styles.container} refreshing={refreshing} onRefresh={beginRefresh}>
 				<NestedScrollView style={styles.coordinator}>
 					<NestedScrollViewHeader stickyHeaderBeginIndex={1}>
 						<Image
@@ -80,7 +81,6 @@ export function PullRefreshNestedScrollPagerView() {
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: '#FF0000',
 	},
 	pager: {
 		height: '100%',

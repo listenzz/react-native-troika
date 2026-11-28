@@ -5,7 +5,7 @@ import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
 import { FlatListPage } from '../../components/FlatListPage';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
 import { LottiePullToRefreshFooter } from '../PullToRefresh/LottiePullToRefreshFooter';
-import { DemoSafeAreaView } from '../../components/DemoKit';
+import { DemoPill, DemoSafeAreaView, DemoTopBar, demoTheme } from '../../components/DemoKit';
 
 // 故意只放 3 条数据，内容高度小于视口（短列表）。此时内部 FlatList 没有滚动范围，
 // 用来验证在 NestedScrollView > PullToRefresh 嵌套结构下：
@@ -13,15 +13,18 @@ import { DemoSafeAreaView } from '../../components/DemoKit';
 // 2. 短列表依然可以上拉加载更多；
 // 3. 上拉（overscroll）后内容能够正常回弹。参见 issue #85。
 const SHORT_FLATLIST_DATA = Array(3)
-	.fill(Math.random() + '')
-	.map((item, index) => ({
-		id: item + index,
-		title: `index: ${index} `,
+	.fill('')
+	.map((_, index) => ({
+		id: `short-${index}-${Math.random().toString(36).slice(2, 7)}`,
+		title: `短列表初始条目 #${index + 1}`,
 	}));
 
 const generateFlatlistItem = (index: number, extra: string) => ({
-	id: Math.random() + '' + index,
-	title: `${extra} index ${index}`,
+	id: `${extra}-${index}-${Math.random().toString(36).slice(2, 7)}`,
+	title:
+		extra === 'refresh'
+			? `最新刷新条目 · #${index + 1}`
+			: `加载更多条目 · #${index + 1}`,
 });
 
 function useShortFlatlistData() {
@@ -76,6 +79,7 @@ export function PullRefreshFlatListNestedScrollShort() {
 
 	return (
 		<DemoSafeAreaView edges={['top']}>
+			<DemoTopBar title="嵌套短列表刷新" subtitle="Short FlatList" />
 			<NestedScrollView style={styles.coordinator}>
 				<NestedScrollViewHeader stickyHeaderBeginIndex={1}>
 					<Image
@@ -83,8 +87,9 @@ export function PullRefreshFlatListNestedScrollShort() {
 						style={styles.image}
 						resizeMode="cover"
 					/>
-					<View style={[styles.text]} collapsable={false}>
-						<Text>anchor</Text>
+					<View style={styles.stickyBar} collapsable={false}>
+						<Text style={styles.stickyTitle}>吸顶状态栏</Text>
+						<DemoPill label={`当前 ${flatlistData.length} 条`} color={demoTheme.colors.blue} />
 					</View>
 				</NestedScrollViewHeader>
 				<PullToRefresh
@@ -111,17 +116,28 @@ export default withNavigationItem({})(PullRefreshFlatListNestedScrollShort);
 const styles = StyleSheet.create({
 	coordinator: {
 		flex: 1,
-		backgroundColor: '#fff',
+		backgroundColor: demoTheme.colors.background,
 	},
 	refresh: {
 		flex: 1,
 	},
 	image: {
-		height: 160,
+		height: 164,
 		width: '100%',
 	},
-	text: {
-		paddingVertical: 20,
-		fontSize: 18,
+	stickyBar: {
+		height: 54,
+		paddingHorizontal: 16,
+		flexDirection: 'row',
+		alignItems: 'center',
+		justifyContent: 'space-between',
+		backgroundColor: demoTheme.colors.surface,
+		borderBottomWidth: StyleSheet.hairlineWidth,
+		borderBottomColor: demoTheme.colors.line,
+	},
+	stickyTitle: {
+		color: demoTheme.colors.text,
+		fontSize: 15,
+		fontWeight: '700',
 	},
 });

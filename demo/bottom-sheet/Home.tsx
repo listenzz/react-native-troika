@@ -62,6 +62,7 @@ function Home() {
 			title="BottomSheet"
 			subtitle="底部面板在列表、分页和输入场景中的表现"
 			eyebrow="Sheet"
+			sectionLabel="面板场景"
 			data={data}
 			accentColor={demoTheme.colors.indigo}
 			onItemPress={item => {

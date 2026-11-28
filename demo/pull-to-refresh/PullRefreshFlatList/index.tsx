@@ -1,8 +1,9 @@
 import { withNavigationItem } from 'hybrid-navigation';
 import React, { useEffect, useRef, useState } from 'react';
+import { StyleSheet } from 'react-native';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
 import { FlatListPage, useDemoFlatlistData } from '../../components/FlatListPage';
-import { DemoSafeAreaView } from '../../components/DemoKit';
+import { DemoSafeAreaView, DemoTopBar } from '../../components/DemoKit';
 import { SpinnerPullToRefreshHeader } from '../PullToRefresh/SpinnerPullToRefreshHeader';
 
 interface Props {
@@ -58,7 +59,7 @@ function PullRefreshFlatList({ safeArea = true }: Props) {
 
 	const content = (
 		<PullToRefresh
-			style={{ height: '100%' }}
+			style={styles.fill}
 			header={<SpinnerPullToRefreshHeader refreshing={refreshing} onRefresh={beginRefresh} />}
 			loadingMore={loadingMore}
 			noMoreData={noMoreData}
@@ -68,7 +69,20 @@ function PullRefreshFlatList({ safeArea = true }: Props) {
 		</PullToRefresh>
 	);
 
-	return safeArea ? <DemoSafeAreaView>{content}</DemoSafeAreaView> : content;
+	return safeArea ? (
+		<DemoSafeAreaView>
+			<DemoTopBar title="PullRefresh + FlatList" subtitle="下拉刷新与上拉加载" />
+			{content}
+		</DemoSafeAreaView>
+	) : (
+		content
+	);
 }
+
+const styles = StyleSheet.create({
+	fill: {
+		flex: 1,
+	},
+});
 
 export default withNavigationItem({})(PullRefreshFlatList);

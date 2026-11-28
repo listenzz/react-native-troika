@@ -1,20 +1,23 @@
 import { withNavigationItem } from 'hybrid-navigation';
 import React, { useRef, useState } from 'react';
-import { StyleSheet, Text, TouchableHighlight, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView, FlatList } from 'react-native-gesture-handler';
 import { RefreshControl } from '@sdcx/pull-to-refresh';
-import { DemoSafeAreaView, demoTheme } from '../../components/DemoKit';
+import { DemoSafeAreaView, DemoTopBar, demoTheme, demoTint } from '../../components/DemoKit';
 
 const FLATLIST_DATA = Array(40)
-	.fill(Math.random() + '')
-	.map((item, index) => ({
-		id: item + index,
-		title: `index: ${index} `,
+	.fill('')
+	.map((_, index) => ({
+		id: `gh-${index}-${Math.random().toString(36).slice(2, 7)}`,
+		title: `手势列表条目 #${index + 1}`,
 	}));
 
 const generateFlatlistItem = (index: number, extra: string) => ({
-	id: Math.random() + '' + index,
-	title: `${extra} index ${index}`,
+	id: `${extra}-${index}-${Math.random().toString(36).slice(2, 7)}`,
+	title:
+		extra === 'refresh'
+			? `最新刷新条目 · #${index + 1}`
+			: `加载更多条目 · #${index + 1}`,
 });
 
 function useDemoFlatlistData() {
@@ -24,9 +27,9 @@ function useDemoFlatlistData() {
 		addFlatlistRefreshItem: () =>
 			setFlatlistData(data => [generateFlatlistItem(data.length, 'refresh'), ...data]),
 		addFlatlistLoadMoreItem: () =>
-			setFlatlistData([
-				...flatlistData,
-				generateFlatlistItem(flatlistData.length, 'load more'),
+			setFlatlistData(data => [
+				...data,
+				generateFlatlistItem(data.length, 'load more'),
 			]),
 	};
 }
@@ -56,10 +59,13 @@ function GestureHandlerFlatList() {
 		setRefreshing(false);
 	};
 
-	const renderItem = ({ item }: { item: { title: string } }) => <Item title={item.title} />;
+	const renderItem = ({ item, index }: { item: { title: string }; index: number }) => (
+		<Item title={item.title} index={index} />
+	);
 
 	return (
 		<DemoSafeAreaView style={styles.safeArea}>
+			<DemoTopBar title="GestureHandler FlatList" subtitle="带顶部偏移的下拉刷新" />
 			<GestureHandlerRootView style={styles.safeArea}>
 				<FlatList
 					refreshControl={
@@ -76,27 +82,35 @@ function GestureHandlerFlatList() {
 					renderItem={renderItem}
 					keyExtractor={item => item.id}
 					nestedScrollEnabled
+					showsVerticalScrollIndicator={false}
 				/>
 			</GestureHandlerRootView>
 		</DemoSafeAreaView>
 	);
 }
-const Item = ({ title }: { title: string }) => {
+
+const Item = ({ title, index }: { title: string; index: number }) => {
 	const [clickCount, setClickCount] = useState(0);
 	return (
-		<TouchableHighlight
-			style={styles.touchable}
+		<Pressable
+			style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
 			onPress={() => setClickCount(v => v + 1)}
-			underlayColor="#F2F4F7"
 		>
-			<View style={styles.item}>
-				<View style={styles.mark} />
+			<View style={styles.badge}>
+				<Text style={styles.badgeText}>{String(index + 1).padStart(2, '0')}</Text>
+			</View>
+			<View style={styles.body}>
 				<Text style={styles.title} numberOfLines={1}>
 					{title}
 				</Text>
-				<Text style={styles.count}>{clickCount}</Text>
+				<Text style={styles.subtitle}>RNGH FlatList 点击测试</Text>
 			</View>
-		</TouchableHighlight>
+			<View style={[styles.countPill, clickCount > 0 && styles.countPillActive]}>
+				<Text style={[styles.count, clickCount > 0 && styles.countActive]}>
+					{clickCount > 0 ? `+${clickCount}` : '0'}
+				</Text>
+			</View>
+		</Pressable>
 	);
 };
 
@@ -113,44 +127,75 @@ const styles = StyleSheet.create({
 	listContent: {
 		flexGrow: 1,
 		paddingTop: 100,
-		paddingBottom: 8,
+		paddingBottom: 16,
+		paddingHorizontal: 16,
 	},
-	touchable: {
-		borderRadius: 8,
-		marginVertical: 6,
-		marginHorizontal: 16,
-	},
-	item: {
-		minHeight: 60,
+	card: {
+		minHeight: 66,
 		flexDirection: 'row',
 		alignItems: 'center',
 		backgroundColor: demoTheme.colors.surface,
-		borderRadius: 8,
+		borderRadius: 16,
 		borderWidth: StyleSheet.hairlineWidth,
-		borderColor: demoTheme.colors.line,
-		paddingHorizontal: 16,
+		borderColor: demoTheme.colors.lineSoft,
+		paddingHorizontal: 14,
+		paddingVertical: 12,
+		marginBottom: 10,
 	},
-	mark: {
-		width: 8,
-		height: 32,
-		borderRadius: 4,
-		backgroundColor: demoTheme.colors.indigo,
+	cardPressed: {
+		opacity: 0.85,
+		transform: [{ scale: 0.99 }],
+	},
+	badge: {
+		width: 36,
+		height: 36,
+		borderRadius: 11,
+		backgroundColor: demoTint(demoTheme.colors.indigo, '14'),
+		alignItems: 'center',
+		justifyContent: 'center',
 		marginRight: 12,
 	},
-	title: {
-		flex: 1,
-		color: demoTheme.colors.text,
-		fontSize: 17,
-		lineHeight: 22,
-		fontWeight: '700',
-		letterSpacing: 0,
+	badgeText: {
+		color: demoTheme.colors.indigo,
+		fontSize: 13,
+		fontWeight: '800',
+		fontVariant: ['tabular-nums'],
 	},
-	count: {
-		color: demoTheme.colors.muted,
-		fontSize: 14,
+	body: {
+		flex: 1,
+		minWidth: 0,
+	},
+	title: {
+		color: demoTheme.colors.text,
+		fontSize: 15,
 		lineHeight: 20,
 		fontWeight: '700',
-		letterSpacing: 0,
-		marginLeft: 12,
+	},
+	subtitle: {
+		color: demoTheme.colors.muted,
+		fontSize: 12,
+		marginTop: 2,
+	},
+	countPill: {
+		minWidth: 32,
+		height: 26,
+		paddingHorizontal: 8,
+		borderRadius: 999,
+		backgroundColor: demoTheme.colors.background,
+		alignItems: 'center',
+		justifyContent: 'center',
+		marginLeft: 10,
+	},
+	countPillActive: {
+		backgroundColor: demoTint(demoTheme.colors.indigo, '16'),
+	},
+	count: {
+		color: demoTheme.colors.subtle,
+		fontSize: 12,
+		fontWeight: '700',
+		fontVariant: ['tabular-nums'],
+	},
+	countActive: {
+		color: demoTheme.colors.indigo,
 	},
 });

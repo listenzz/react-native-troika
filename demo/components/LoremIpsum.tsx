@@ -1,15 +1,19 @@
 import React from 'react';
-import { Text, StyleSheet, ViewStyle, StyleProp } from 'react-native';
+import { Text, StyleSheet, TextStyle, StyleProp } from 'react-native';
 
 const styles = StyleSheet.create({
 	lipsum: {
-		padding: 10,
+		paddingHorizontal: 20,
+		paddingVertical: 14,
+		color: '#475569',
+		fontSize: 15,
+		lineHeight: 24,
 	},
 });
 
 type Props = {
 	words: number;
-	style: StyleProp<ViewStyle>;
+	style: StyleProp<TextStyle>;
 };
 
 export class LoremIpsum extends React.Component<Props> {
@@ -18,7 +22,7 @@ export class LoremIpsum extends React.Component<Props> {
 		style: styles.lipsum,
 	};
 	loremIpsum() {
-		return LOREM_IPSUM.split(' ').slice(0, this.props.words).join(' ');
+		return LOREM_IPSUM.trim().split(' ').slice(0, this.props.words).join(' ');
 	}
 	render() {
 		return <Text style={this.props.style}>{this.loremIpsum()}</Text>;

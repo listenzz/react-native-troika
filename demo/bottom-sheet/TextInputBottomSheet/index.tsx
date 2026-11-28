@@ -4,11 +4,12 @@ import React, { useCallback, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToast } from 'react-native-toast-hybrid';
-
+import { DemoIcon } from '../../components/DemoIcons';
+import { demoTheme } from '../../components/DemoKit';
 import { BottomModal } from '../BottomModal';
 
-const TITLE = '重命名';
-const SAVE = '保存';
+const TITLE = '重命名设备';
+const SAVE = '保存修改';
 const NAME_EMPTY = '设备名称不能为空';
 const NAME_TOO_LONG = '设备名称最多60个字符';
 
@@ -34,7 +35,6 @@ function TextInputBottomSheet() {
 		}
 		try {
 			toast.loading();
-			// Demo: simulate save
 			await new Promise<void>(resolve => setTimeout(resolve, 300));
 			toast.hide();
 			setVisible(false);
@@ -66,16 +66,18 @@ function TextInputBottomSheet() {
 		>
 			<BottomModal fitToContents visible={visible} onClose={onClose}>
 				<View style={styles.content}>
+					<View style={styles.grabber} />
 					<View style={styles.header}>
 						<Text style={styles.title}>{TITLE}</Text>
 						<Pressable
 							testID="text-input-bottom-sheet-close-button"
-							style={styles.close}
+							style={({ pressed }) => [styles.close, pressed && styles.pressed]}
 							onPress={closeModal}
 						>
-							<Text style={styles.closeText}>×</Text>
+							<DemoIcon name="close" size={16} color={demoTheme.colors.muted} strokeWidth={2.2} />
 						</Pressable>
 					</View>
+					<Text style={styles.hint}>输入新名称后点击下方按钮，键盘弹起时整层将自动避让。</Text>
 					<TextInput
 						testID="text-input-bottom-sheet-input"
 						textAlignVertical="center"
@@ -83,6 +85,7 @@ function TextInputBottomSheet() {
 						value={name}
 						onChangeText={onChangeText}
 						placeholder="点击输入名称"
+						placeholderTextColor={demoTheme.colors.subtle}
 					/>
 					<View
 						testID="text-input-bottom-sheet-actions"
@@ -91,7 +94,11 @@ function TextInputBottomSheet() {
 					>
 						<Pressable
 							testID="text-input-bottom-sheet-button"
-							style={[styles.button, { marginBottom: insets.bottom || 16 }]}
+							style={({ pressed }) => [
+								styles.button,
+								{ marginBottom: insets.bottom || 16 },
+								pressed && styles.pressed,
+							]}
 							onPress={save}
 						>
 							<Text style={styles.buttonText}>{SAVE}</Text>
@@ -108,55 +115,76 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	content: {
-		backgroundColor: '#FFFFFF',
-		borderTopLeftRadius: 16,
-		borderTopRightRadius: 16,
+		backgroundColor: demoTheme.colors.surface,
+		borderTopLeftRadius: 24,
+		borderTopRightRadius: 24,
+		paddingTop: 10,
+	},
+	grabber: {
+		alignSelf: 'center',
+		width: 40,
+		height: 4,
+		borderRadius: 2,
+		backgroundColor: demoTheme.colors.line,
 	},
 	actions: {
-		paddingBottom: 16,
+		paddingBottom: 12,
 	},
 	header: {
 		flexDirection: 'row',
-		height: 60,
+		height: 54,
 		alignItems: 'center',
 		justifyContent: 'center',
 	},
 	title: {
-		color: '#292F33',
-		fontSize: 18,
+		color: demoTheme.colors.text,
+		fontSize: 17,
+		fontWeight: '700',
 		paddingHorizontal: 16,
 	},
 	close: {
 		position: 'absolute',
 		right: 16,
-		padding: 8,
+		width: 32,
+		height: 32,
+		borderRadius: 16,
+		backgroundColor: demoTheme.colors.surfaceMuted,
+		alignItems: 'center',
+		justifyContent: 'center',
 	},
-	closeText: {
-		fontSize: 24,
-		color: '#666',
+	hint: {
+		color: demoTheme.colors.muted,
+		fontSize: 13,
+		lineHeight: 19,
+		marginHorizontal: 20,
+		marginBottom: 12,
 	},
 	input: {
-		backgroundColor: '#F2F5F7',
-		marginHorizontal: 16,
+		backgroundColor: demoTheme.colors.surfaceMuted,
+		marginHorizontal: 20,
 		paddingHorizontal: 16,
-		paddingVertical: Platform.OS === 'ios' ? 16 : 12,
-		borderRadius: 12,
-		color: '#292F33',
+		paddingVertical: Platform.OS === 'ios' ? 15 : 12,
+		borderRadius: 14,
+		color: demoTheme.colors.text,
 		textAlignVertical: 'center',
-		fontSize: 14,
+		fontSize: 15,
 	},
 	button: {
-		marginTop: 24,
-		marginHorizontal: 16,
-		backgroundColor: '#1DA1F2',
-		paddingVertical: 14,
-		borderRadius: 12,
+		marginTop: 20,
+		marginHorizontal: 20,
+		backgroundColor: demoTheme.colors.indigo,
+		height: 48,
+		borderRadius: 14,
 		alignItems: 'center',
+		justifyContent: 'center',
 	},
 	buttonText: {
 		color: '#FFFFFF',
-		fontSize: 16,
-		fontWeight: '600',
+		fontSize: 15,
+		fontWeight: '700',
+	},
+	pressed: {
+		opacity: 0.8,
 	},
 });
 

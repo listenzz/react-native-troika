@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
 		right: 0,
 		bottom: 0,
 		left: 0,
-		backgroundColor: 'rgba(255, 255, 255, 0.8)',
+		backgroundColor: 'rgba(15, 23, 42, 0.32)',
 	},
 
 	thumb: {

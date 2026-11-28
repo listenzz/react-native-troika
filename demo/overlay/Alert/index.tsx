@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, AppRegistry, StyleSheet, View } from 'react-native';
+import { Animated, AppRegistry, Platform, StyleSheet, View } from 'react-native';
 import { Overlay, OverlayProps } from '@sdcx/overlay';
+import { demoTheme } from '../../components/DemoKit';
 import Title from './Title';
 import Message from './Message';
 import Button from './Button';
@@ -8,6 +9,7 @@ import Button from './Button';
 interface AlertButton {
 	onPress: () => void;
 	text: string;
+	primary?: boolean;
 }
 
 interface AlertProps {
@@ -17,43 +19,66 @@ interface AlertProps {
 }
 
 function ModalBase({ overlayId, passThroughTouches }: OverlayProps) {
-	const opacity = useRef(new Animated.Value(0));
+	const opacity = useRef(new Animated.Value(0)).current;
+	const scale = useRef(new Animated.Value(0.94)).current;
 
 	useEffect(() => {
-		Animated.timing(opacity.current, {
-			useNativeDriver: true,
-			duration: 150,
-			toValue: 1,
-		}).start();
-	}, []);
+		Animated.parallel([
+			Animated.timing(opacity, {
+				useNativeDriver: true,
+				duration: 180,
+				toValue: 1,
+			}),
+			Animated.spring(scale, {
+				useNativeDriver: true,
+				speed: 24,
+				bounciness: 5,
+				toValue: 1,
+			}),
+		]).start();
+	}, [opacity, scale]);
 
 	const props = propsMap.get(overlayId);
 	const { title, message, buttons } = props!;
 
-	const marginLeft = 12;
-
 	return (
 		<View style={styles.container} pointerEvents={passThroughTouches ? 'box-none' : 'auto'}>
-			<Animated.View
-				style={[styles.mask, StyleSheet.absoluteFill, { opacity: opacity.current }]}
-			/>
-			<View style={styles.box}>
+			<Animated.View style={[styles.mask, StyleSheet.absoluteFill, { opacity }]} />
+			<Animated.View style={[styles.box, { opacity, transform: [{ scale }] }]}>
 				<Title title={title} />
 				<Message message={message} />
 				<View style={styles.ops}>
-					{buttons.map((button, index) => (
-						<Button
-							key={index}
-							text={button.text}
-							onPress={button.onPress}
-							style={index !== 0 ? { marginLeft } : undefined}
-						/>
-					))}
+					{buttons.map((button, index) => {
+						const isPrimary =
+							button.primary ?? (buttons.length > 1 && index === buttons.length - 1);
+						return (
+							<Button
+								key={index}
+								text={button.text}
+								primary={isPrimary}
+								onPress={button.onPress}
+								style={index !== 0 ? styles.buttonGap : undefined}
+							/>
+						);
+					})}
 				</View>
-			</View>
+			</Animated.View>
 		</View>
 	);
 }
+
+const dialogShadow = Platform.select({
+	ios: {
+		shadowColor: '#0F172A',
+		shadowOpacity: 0.2,
+		shadowRadius: 24,
+		shadowOffset: { width: 0, height: 12 },
+	},
+	android: {
+		elevation: 10,
+	},
+	default: {},
+});
 
 const styles = StyleSheet.create({
 	container: {
@@ -61,20 +86,25 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 	},
 	mask: {
-		backgroundColor: '#00000077',
+		backgroundColor: 'rgba(15, 23, 42, 0.45)',
 	},
 	box: {
-		marginHorizontal: 32,
-		paddingVertical: 12,
-		backgroundColor: '#FFFFFF',
-		borderRadius: 8,
+		marginHorizontal: 30,
+		paddingTop: 22,
+		paddingBottom: 18,
+		paddingHorizontal: 20,
+		backgroundColor: demoTheme.colors.surface,
+		borderRadius: 22,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: demoTheme.colors.lineSoft,
+		...dialogShadow,
 	},
 	ops: {
 		flexDirection: 'row',
-		alignContent: 'space-between',
-		marginBottom: 6,
 		marginTop: 22,
-		marginHorizontal: 12,
+	},
+	buttonGap: {
+		marginLeft: 10,
 	},
 });
 

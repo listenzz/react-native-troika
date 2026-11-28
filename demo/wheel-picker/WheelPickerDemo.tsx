@@ -1,27 +1,37 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import TimePicker from './TimePicker';
 import { withNavigationItem } from 'hybrid-navigation';
-import CityPicker from './CityPicker';
-import { DemoPanel, DemoScreen, demoTheme } from '../components/DemoKit';
+import { DemoPanel, DemoPill, DemoScreen, demoTheme } from '../components/DemoKit';
+import CityPicker, { formatCityName } from './CityPicker';
+import TimePicker from './TimePicker';
 
 export default withNavigationItem({})(WheelPicker);
 
 function WheelPicker() {
-	const [citycode, setCitycode] = useState('15');
+	const [citycode, setCitycode] = useState('1501');
+	const [time, setTime] = useState({ hour: 9, minute: 30 });
 	const { width } = useWindowDimensions();
-	const pickerWidth = Math.min(width - 64, 340);
+	const pickerWidth = Math.min(width - 68, 340);
+
+	const cityLabel = useMemo(() => formatCityName(citycode), [citycode]);
+	const timeLabel = `${String(time.hour).padStart(2, '0')}:${String(time.minute).padStart(2, '0')}`;
 
 	return (
 		<DemoScreen
 			title="WheelPicker"
-			subtitle="城市与时间选择器"
+			subtitle="多列省市联动与循环时间滚轮选择器"
 			eyebrow="Picker"
 			accentColor={demoTheme.colors.amber}
 			contentContainerStyle={styles.content}
 		>
 			<DemoPanel style={styles.panel}>
-				<Text style={styles.panelTitle}>City</Text>
+				<View style={styles.panelHeader}>
+					<View>
+						<Text style={styles.panelTitle}>城市选择</Text>
+						<Text style={styles.panelSub}>省份切换时自动联动城市列表</Text>
+					</View>
+					<DemoPill label={cityLabel} color={demoTheme.colors.amber} />
+				</View>
 				<View style={styles.pickerFrame}>
 					<CityPicker
 						citycode={citycode}
@@ -30,10 +40,22 @@ function WheelPicker() {
 					/>
 				</View>
 			</DemoPanel>
+
 			<DemoPanel style={styles.panel}>
-				<Text style={styles.panelTitle}>Time</Text>
+				<View style={styles.panelHeader}>
+					<View>
+						<Text style={styles.panelTitle}>时间选择</Text>
+						<Text style={styles.panelSub}>24 小时制双向无限循环滚轮</Text>
+					</View>
+					<DemoPill label={timeLabel} color={demoTheme.colors.indigo} />
+				</View>
 				<View style={styles.pickerFrame}>
-					<TimePicker style={[styles.time, { width: Math.min(pickerWidth, 240) }]} />
+					<TimePicker
+						hour={time.hour}
+						minute={time.minute}
+						onValueChanged={(hour, minute) => setTime({ hour, minute })}
+						style={[styles.time, { width: Math.min(pickerWidth, 240) }]}
+					/>
 				</View>
 			</DemoPanel>
 		</DemoScreen>
@@ -47,16 +69,29 @@ const styles = StyleSheet.create({
 	panel: {
 		alignItems: 'stretch',
 	},
+	panelHeader: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		justifyContent: 'space-between',
+		marginBottom: 14,
+		gap: 10,
+	},
 	panelTitle: {
 		color: demoTheme.colors.text,
 		fontSize: 16,
-		lineHeight: 21,
-		fontWeight: '800',
-		letterSpacing: 0,
-		marginBottom: 12,
+		lineHeight: 22,
+		fontWeight: '700',
+	},
+	panelSub: {
+		color: demoTheme.colors.muted,
+		fontSize: 12,
+		marginTop: 2,
 	},
 	pickerFrame: {
 		alignItems: 'center',
+		backgroundColor: demoTheme.colors.background,
+		borderRadius: 16,
+		paddingVertical: 6,
 	},
 	region: {
 		height: 224,

@@ -42,6 +42,7 @@ function Home() {
 			title="NestedScroll"
 			subtitle="复杂滚动结构的核心演示"
 			eyebrow="Scroll Layout"
+			sectionLabel="演示列表"
 			data={data}
 			accentColor={demoTheme.colors.green}
 			onItemPress={item => navigator.push(item.routeName)}

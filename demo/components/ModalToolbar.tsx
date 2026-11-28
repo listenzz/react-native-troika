@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
+import { demoTheme } from './DemoKit';
 import ModalButton from './ModalButton';
 
 interface ModalToolbarProps {
@@ -13,13 +14,13 @@ export function ModalToolbar(props: ModalToolbarProps) {
 		<View style={styles.buttons}>
 			<ModalButton
 				key="cancel"
-				text="Cancel"
+				text="取消"
 				textStyle={styles.textCancel}
 				onPress={onCancel}
 			/>
 			<ModalButton
 				key="confirm"
-				text="Confirm"
+				text="确认"
 				onPress={onConfirm}
 				textStyle={styles.textConfirm}
 				buttonStyle={styles.divider}
@@ -30,19 +31,21 @@ export function ModalToolbar(props: ModalToolbarProps) {
 
 const styles = StyleSheet.create({
 	divider: {
-		borderLeftColor: '#DFE3E579',
-		borderLeftWidth: 1,
+		borderLeftColor: demoTheme.colors.line,
+		borderLeftWidth: StyleSheet.hairlineWidth,
 	},
 	textCancel: {
-		color: '#292F33',
+		color: demoTheme.colors.muted,
+		fontWeight: '600',
 	},
 	textConfirm: {
-		color: '#1A9EFF',
+		color: demoTheme.colors.indigo,
+		fontWeight: '700',
 	},
 	buttons: {
-		borderTopColor: '#DFE3E579',
-		borderTopWidth: 1,
+		borderTopColor: demoTheme.colors.line,
+		borderTopWidth: StyleSheet.hairlineWidth,
 		flexDirection: 'row',
-		height: 48,
+		height: 52,
 	},
 });

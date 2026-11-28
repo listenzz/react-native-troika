@@ -1,26 +1,50 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { demoTheme, demoTint } from '../../components/DemoKit';
 
 interface ButtonProps {
 	onPress?: () => void;
 	text: string;
+	active?: boolean;
 }
 
-export default function Button({ onPress, text }: ButtonProps) {
+export default function Button({ onPress, text, active = false }: ButtonProps) {
 	return (
-		<TouchableOpacity onPress={onPress} style={styles.button}>
-			<Text style={styles.text}>{text}</Text>
-		</TouchableOpacity>
+		<Pressable
+			onPress={onPress}
+			style={({ pressed }) => [
+				styles.button,
+				active && styles.buttonActive,
+				pressed && styles.pressed,
+			]}
+		>
+			<Text style={[styles.text, active && styles.textActive]}>{text}</Text>
+		</Pressable>
 	);
 }
 
 const styles = StyleSheet.create({
 	button: {
-		marginRight: 16,
+		height: 34,
+		paddingHorizontal: 14,
+		borderRadius: 999,
+		backgroundColor: demoTheme.colors.surfaceMuted,
 		justifyContent: 'center',
+		alignItems: 'center',
+		marginRight: 8,
+	},
+	buttonActive: {
+		backgroundColor: demoTint(demoTheme.colors.indigo, '18'),
+	},
+	pressed: {
+		opacity: 0.78,
 	},
 	text: {
-		fontSize: 16,
-		color: '#FFFFFF',
+		fontSize: 13,
+		fontWeight: '700',
+		color: demoTheme.colors.muted,
+	},
+	textActive: {
+		color: demoTheme.colors.indigo,
 	},
 });

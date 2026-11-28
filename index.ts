@@ -20,6 +20,8 @@ import { registerWheelPickerComponent } from './demo/wheel-picker';
 // 配置全局样式
 Navigation.setDefaultOptions({
 	statusBarStyle: 'dark-content',
+	screenBackgroundColor: '#F4F5F7',
+	navigationBarColorAndroid: '#F4F5F7',
 });
 
 // 重要必须

@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-
+import { demoTheme } from '../DemoKit';
 import Contact from './models/Contact';
 
 interface ContactDividerProps {
@@ -23,12 +23,13 @@ export default ContactDivider;
 
 const styles = StyleSheet.create({
 	divider: {
-		marginHorizontal: 10,
+		marginLeft: 64,
+		marginRight: 16,
 		height: StyleSheet.hairlineWidth,
-		backgroundColor: '#DDD',
+		backgroundColor: demoTheme.colors.lineSoft,
 	},
 	dividerContainer: {
 		height: StyleSheet.hairlineWidth,
-		backgroundColor: 'white',
+		backgroundColor: demoTheme.colors.surface,
 	},
 });

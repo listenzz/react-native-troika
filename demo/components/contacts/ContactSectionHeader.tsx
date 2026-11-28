@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, Text } from 'react-native';
+import { demoTheme } from '../DemoKit';
 
 interface ContactSectionHeaderProps {
 	title: string;
@@ -16,11 +17,15 @@ const ContactSectionHeader = ({ title }: ContactSectionHeaderProps) => {
 export default ContactSectionHeader;
 
 const styles = StyleSheet.create({
-	headerTitle: {
-		paddingLeft: 10,
-		paddingVertical: 4,
-	},
 	header: {
-		backgroundColor: '#FAFAFA',
+		backgroundColor: demoTheme.colors.background,
+		paddingHorizontal: 16,
+		paddingVertical: 6,
+	},
+	headerTitle: {
+		color: demoTheme.colors.muted,
+		fontSize: 12,
+		fontWeight: '700',
+		letterSpacing: 0.5,
 	},
 });

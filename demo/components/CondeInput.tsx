@@ -1,6 +1,7 @@
 import { useLayout } from '@react-native-community/hooks';
 import React from 'react';
 import { ViewStyle, StyleProp, StyleSheet, Text, View, TextInput } from 'react-native';
+import { demoTheme, demoTint } from './DemoKit';
 
 interface CodeInputProps {
 	value: string;
@@ -15,12 +16,13 @@ export default function CodeInput({
 	onValueChange,
 	style,
 	length = 4,
-	spacing = 8,
+	spacing = 10,
 }: CodeInputProps) {
 	const { onLayout, height } = useLayout();
-	const size = height;
+	const size = height || 52;
 
 	const cells = value.split('').concat(Array(length - value.length).fill(''));
+	const activeIndex = Math.min(value.length, length - 1);
 
 	return (
 		<View style={[styles.container, style]} onLayout={onLayout}>
@@ -34,17 +36,23 @@ export default function CodeInput({
 				onChangeText={onValueChange}
 			/>
 			<View style={[styles.cover, StyleSheet.absoluteFill]} pointerEvents="none">
-				{cells.map((text: string, index: number) => (
-					<View
-						style={[
-							styles.cell,
-							{ width: size, height: size, marginLeft: index === 0 ? 0 : spacing },
-						]}
-						key={index}
-					>
-						<Text style={styles.text}>{text}</Text>
-					</View>
-				))}
+				{cells.map((text: string, index: number) => {
+					const isActive = index === activeIndex;
+					const isFilled = Boolean(text);
+					return (
+						<View
+							style={[
+								styles.cell,
+								{ width: size, height: size, marginLeft: index === 0 ? 0 : spacing },
+								isFilled && styles.cellFilled,
+								isActive && styles.cellActive,
+							]}
+							key={index}
+						>
+							<Text style={styles.text}>{text}</Text>
+						</View>
+					);
+				})}
 			</View>
 		</View>
 	);
@@ -52,7 +60,7 @@ export default function CodeInput({
 
 const styles = StyleSheet.create({
 	container: {
-		height: 44,
+		height: 52,
 	},
 	input: {
 		flex: 1,
@@ -66,14 +74,25 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 	},
 	cell: {
-		borderRadius: 8,
-		backgroundColor: '#ECECEC',
+		borderRadius: 14,
+		backgroundColor: demoTheme.colors.surfaceMuted,
+		borderWidth: 1.5,
+		borderColor: 'transparent',
 		justifyContent: 'center',
 		alignItems: 'center',
 	},
+	cellFilled: {
+		backgroundColor: demoTheme.colors.surface,
+		borderColor: demoTheme.colors.line,
+	},
+	cellActive: {
+		backgroundColor: demoTint(demoTheme.colors.indigo, '08'),
+		borderColor: demoTheme.colors.indigo,
+	},
 	text: {
-		color: '#333333',
-		fontSize: 17,
-		fontWeight: 'bold',
+		color: demoTheme.colors.text,
+		fontSize: 20,
+		fontWeight: '700',
+		fontVariant: ['tabular-nums'],
 	},
 });

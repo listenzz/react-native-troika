@@ -41,20 +41,34 @@ export default function PagerExample({ variant }: { variant: 'cards' | 'pages' }
 					</View>
 				)}
 			/>
-			<PageIndicator
-				testID={`${variant}-indicator`}
-				labels={labels.slice(0, pageCount)}
-				index={index}
-				progress={progress}
-				onChange={setIndex}
-				style={styles.indicator}
-			/>
-			<Text style={styles.counter}>{index + 1} / {pageCount}</Text>
+			<View style={styles.metaRow}>
+				<PageIndicator
+					testID={`${variant}-indicator`}
+					labels={labels.slice(0, pageCount)}
+					index={index}
+					progress={progress}
+					onChange={setIndex}
+					style={styles.indicator}
+				/>
+				<Text style={styles.counter}>
+					{index + 1} / {pageCount}
+				</Text>
+			</View>
 			<View style={styles.actions}>
-				<DemoButton title="上一页" disabled={index === 0} style={styles.button}
-					onPress={() => setIndex(current => Math.max(0, current - 1))} />
-				<DemoButton title="下一页" disabled={index === pageCount - 1} style={styles.button}
-					onPress={() => setIndex(current => Math.min(pageCount - 1, current + 1))} />
+				<DemoButton
+					title="上一页"
+					variant="secondary"
+					disabled={index === 0}
+					style={styles.button}
+					onPress={() => setIndex(current => Math.max(0, current - 1))}
+				/>
+				<DemoButton
+					title="下一页"
+					accentColor={demoTheme.colors.violet}
+					disabled={index === pageCount - 1}
+					style={styles.button}
+					onPress={() => setIndex(current => Math.min(pageCount - 1, current + 1))}
+				/>
 			</View>
 		</View>
 	);
@@ -63,13 +77,36 @@ export default function PagerExample({ variant }: { variant: 'cards' | 'pages' }
 const styles = StyleSheet.create({
 	example: { gap: 10 },
 	viewport: { height: 210, overflow: 'hidden' },
-	tile: { height: '100%', borderRadius: 18, overflow: 'hidden', backgroundColor: demoTheme.colors.line },
+	tile: {
+		height: '100%',
+		borderRadius: 18,
+		overflow: 'hidden',
+		backgroundColor: demoTheme.colors.surfaceMuted,
+	},
 	image: { width: '100%', height: '100%' },
-	caption: { position: 'absolute', bottom: 12, left: 12, paddingHorizontal: 12, paddingVertical: 6,
-		borderRadius: 12, backgroundColor: '#00000088' },
-	captionText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+	caption: {
+		position: 'absolute',
+		bottom: 12,
+		left: 12,
+		paddingHorizontal: 12,
+		paddingVertical: 5,
+		borderRadius: 999,
+		backgroundColor: 'rgba(15, 23, 42, 0.65)',
+	},
+	captionText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+	metaRow: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		justifyContent: 'space-between',
+		paddingHorizontal: 4,
+	},
 	indicator: { paddingVertical: 6 },
-	counter: { color: demoTheme.colors.muted, textAlign: 'center', fontSize: 13 },
-	actions: { flexDirection: 'row', gap: 12 },
-	button: { flex: 1 },
+	counter: {
+		color: demoTheme.colors.muted,
+		fontSize: 12,
+		fontWeight: '700',
+		fontVariant: ['tabular-nums'],
+	},
+	actions: { flexDirection: 'row', gap: 10 },
+	button: { flex: 1, height: 42 },
 });

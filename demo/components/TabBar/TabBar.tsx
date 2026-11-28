@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Animated, StyleProp, StyleSheet, TextStyle, View, ViewStyle } from 'react-native';
+import { demoTheme } from '../DemoKit';
 import TabBarIndicator from './TabBarIndicator';
 import TabBarItem from './TabBarItem';
 
@@ -31,8 +32,9 @@ export default function TabBar({
 	onTabsLayout,
 	position,
 	offset,
+	page,
 	isIdle,
-	spacing = 8,
+	spacing = 12,
 	style,
 	tabStyle,
 	labelStyle,
@@ -47,22 +49,19 @@ export default function TabBar({
 		(index: number, layout: Layout) => {
 			layouts[index] = layout;
 
-			const length = layouts.filter(layout => layout.width > 0).length;
+			const length = layouts.filter(item => item.width > 0).length;
 			if (length !== tabs.length) {
 				return;
 			}
 
 			const range: number[] = [];
-			for (let index = 0; index < length; index++) {
-				const { x, width } = layouts[index];
-				// 我们希望指示器和所选 Tab 垂直居中对齐
-				// 那么指示器的 x 轴偏移量就是 Tab 的 center.x - 指示器的 center.x
+			for (let i = 0; i < length; i++) {
+				const { x, width } = layouts[i];
 				const tabCenterX = x + width / 2;
 				const indicatorCenterX = indicatorWidth / 2;
 				range.push(tabCenterX - indicatorCenterX);
 			}
 
-			console.log('---------------onTabLayout-------------------');
 			setOutputRange(range);
 			onTabsLayout?.(layouts);
 		},
@@ -82,8 +81,6 @@ export default function TabBar({
 		(index: number) => {
 			if (isIdle) {
 				onTabPress?.(index);
-			} else {
-				console.log('不空闲，无法点击');
 			}
 		},
 		[onTabPress, isIdle],
@@ -96,6 +93,7 @@ export default function TabBar({
 					<TabBarItem
 						key={tab}
 						title={tab}
+						active={index === page}
 						onPress={() => handleTabPress(index)}
 						onLayout={event => handleTabLayout(index, event.nativeEvent.layout)}
 						style={[tabStyle, { marginLeft: index === 0 ? 0 : spacing }]}
@@ -120,8 +118,11 @@ const styles = StyleSheet.create({
 	tabbar: {
 		flexDirection: 'row',
 		height: 48,
+		paddingHorizontal: 16,
 		alignItems: 'center',
-		backgroundColor: '#FFFFFF',
+		backgroundColor: demoTheme.colors.surface,
+		borderBottomWidth: StyleSheet.hairlineWidth,
+		borderBottomColor: demoTheme.colors.line,
 	},
 	indicator: {
 		width: 24,

@@ -36,6 +36,7 @@ function Home() {
 			title="Overlay"
 			subtitle="独立于页面层级的顶层 UI"
 			eyebrow="Top Layer"
+			sectionLabel="浮层组件"
 			data={data}
 			accentColor={demoTheme.colors.violet}
 			onItemPress={item => navigator.push(item.routeName)}

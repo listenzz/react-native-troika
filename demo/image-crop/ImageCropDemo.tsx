@@ -114,6 +114,7 @@ function ImageCropDemo({ navigator }: NavigationProps) {
 			title="Image Crop"
 			subtitle="图片选择、裁剪与检测流程"
 			eyebrow="Media"
+			sectionLabel="裁剪模式"
 			data={data}
 			accentColor={demoTheme.colors.rose}
 			onItemPress={item => {

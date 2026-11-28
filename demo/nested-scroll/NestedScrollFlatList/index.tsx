@@ -3,14 +3,15 @@ import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
 import { FlatListPage } from '../../components/FlatListPage';
-import { DemoSafeAreaView } from '../../components/DemoKit';
+import { DemoPill, DemoSafeAreaView, DemoTopBar, demoTheme } from '../../components/DemoKit';
 
 export function NestedScrollFlatList() {
 	return (
 		<DemoSafeAreaView edges={['top']}>
+			<DemoTopBar title="NestedScroll + FlatList" subtitle="头部吸顶与长列表协同" />
 			<NestedScrollView style={styles.coordinator} bounces>
 				<NestedScrollViewHeader
-					stickyHeaderHeight={60}
+					stickyHeaderHeight={56}
 					onScroll={e => console.log(e.nativeEvent)}
 				>
 					<Image
@@ -18,8 +19,9 @@ export function NestedScrollFlatList() {
 						style={styles.image}
 						resizeMode="cover"
 					/>
-					<View style={[styles.text]} collapsable={false}>
-						<Text>anchor</Text>
+					<View style={styles.stickyBar} collapsable={false}>
+						<Text style={styles.stickyTitle}>吸顶锚点栏</Text>
+						<DemoPill label="Sticky 56pt" color={demoTheme.colors.green} />
 					</View>
 				</NestedScrollViewHeader>
 				<FlatListPage />
@@ -30,22 +32,26 @@ export function NestedScrollFlatList() {
 
 const styles = StyleSheet.create({
 	coordinator: {
-		backgroundColor: '#fff',
-	},
-	content: {
-		backgroundColor: '#0000FF',
-		justifyContent: 'center',
-		alignItems: 'center',
+		backgroundColor: demoTheme.colors.background,
 	},
 	image: {
-		height: 160,
+		height: 168,
 		width: '100%',
 	},
-	text: {
-		height: 60,
-		justifyContent: 'center',
-		fontSize: 18,
-		color: '#FFFFFF',
+	stickyBar: {
+		height: 56,
+		paddingHorizontal: 16,
+		flexDirection: 'row',
+		alignItems: 'center',
+		justifyContent: 'space-between',
+		backgroundColor: demoTheme.colors.surface,
+		borderBottomWidth: StyleSheet.hairlineWidth,
+		borderBottomColor: demoTheme.colors.line,
+	},
+	stickyTitle: {
+		color: demoTheme.colors.text,
+		fontSize: 15,
+		fontWeight: '700',
 	},
 });
 

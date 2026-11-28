@@ -57,6 +57,7 @@ function Home() {
 			title="Keyboard Insets"
 			subtitle="键盘、输入栏和安全区的组合场景"
 			eyebrow="Input"
+			sectionLabel="输入场景"
 			data={data}
 			accentColor={demoTheme.colors.orange}
 			onItemPress={item => {

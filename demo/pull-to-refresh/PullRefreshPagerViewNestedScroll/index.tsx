@@ -8,7 +8,7 @@ import usePagerView from '../../components/usePagerView';
 import PullRefreshScrollView from '../PullRefreshScrollView';
 import PullRefreshWebView from '../PullRefreshWebView';
 import { Twitter, TwitterFlatList } from '../../components/twitter';
-import { DemoSafeAreaView } from '../../components/DemoKit';
+import { DemoSafeAreaView, DemoTopBar } from '../../components/DemoKit';
 
 const AnimatedPagerView = Animated.createAnimatedComponent<typeof PagerView>(PagerView);
 
@@ -29,6 +29,7 @@ export function PullRefreshPagerViewNestedScroll() {
 
 	return (
 		<DemoSafeAreaView edges={['top']}>
+			<DemoTopBar title="吸顶分页联动刷新" subtitle="NestedScroll + PagerView" />
 			<NestedScrollView style={styles.coordinator}>
 				<NestedScrollViewHeader stickyHeaderBeginIndex={1}>
 					<Image

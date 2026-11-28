@@ -8,9 +8,11 @@ import {
 	ViewProps,
 	ViewStyle,
 } from 'react-native';
+import { demoTheme } from '../DemoKit';
 
 interface TabBarItemProps {
 	title: string;
+	active?: boolean;
 	onPress?: () => void;
 	onLayout: ViewProps['onLayout'];
 	style?: StyleProp<ViewStyle>;
@@ -21,6 +23,7 @@ interface TabBarItemProps {
 
 export default function TabBarItem({
 	title,
+	active = false,
 	style,
 	labelStyle,
 	onPress,
@@ -28,7 +31,9 @@ export default function TabBarItem({
 }: TabBarItemProps) {
 	return (
 		<Pressable style={[styles.tab, style]} onPress={onPress} onLayout={onLayout}>
-			<Animated.Text style={[styles.label, labelStyle]}>{title}</Animated.Text>
+			<Animated.Text style={[styles.label, active && styles.activeLabel, labelStyle]}>
+				{title}
+			</Animated.Text>
 		</Pressable>
 	);
 }
@@ -36,12 +41,18 @@ export default function TabBarItem({
 const styles = StyleSheet.create({
 	tab: {
 		height: '100%',
-		minWidth: 24,
+		minWidth: 28,
+		paddingHorizontal: 4,
 		justifyContent: 'center',
 		alignItems: 'center',
 	},
 	label: {
-		color: '#333333',
-		fontSize: 16,
+		color: demoTheme.colors.muted,
+		fontSize: 15,
+		fontWeight: '500',
+	},
+	activeLabel: {
+		color: demoTheme.colors.text,
+		fontWeight: '700',
 	},
 });
