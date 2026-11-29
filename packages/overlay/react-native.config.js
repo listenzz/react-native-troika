@@ -2,7 +2,7 @@ module.exports = {
 	dependency: {
 		platforms: {
 			android: {
-				packageInstance: 'new OverlayPackage(getReactNativeHost())',
+				packageInstance: 'new OverlayPackage()',
 			},
 		},
 	},

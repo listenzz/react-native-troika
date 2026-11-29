@@ -1,194 +1,52 @@
 #import "RNOverlayHostingView.h"
 
-#import <React/RCTConstants.h>
-#import <React/RCTDefines.h>
-#import <React/RCTSurface.h>
-#import <React/RCTSurfaceDelegate.h>
 #import <React/RCTSurfaceView.h>
-#import <React/RCTUtils.h>
 
-@interface RNOverlayHostingView ()
-
-@property (nonatomic, assign) BOOL isSurfaceViewVisible;
-
-@end
-
-@implementation RNOverlayHostingView {
-	UIView *_Nullable _surfaceView;
-	RCTSurfaceStage _stage;
-}
-
-RCT_NOT_IMPLEMENTED(-(instancetype)init)
-RCT_NOT_IMPLEMENTED(-(instancetype)initWithFrame : (CGRect)frame)
-RCT_NOT_IMPLEMENTED(-(nullable instancetype)initWithCoder : (NSCoder *)coder)
+@implementation RNOverlayHostingView
 
 - (instancetype)initWithSurface:(id<RCTSurfaceProtocol>)surface {
-	return [self initWithSurface:surface sizeMeasureMode:RCTSurfaceSizeMeasureModeWidthExact | RCTSurfaceSizeMeasureModeHeightExact];
-}
-
-- (instancetype)initWithSurface:(id<RCTSurfaceProtocol>)surface
-                sizeMeasureMode:(RCTSurfaceSizeMeasureMode)sizeMeasureMode {
-	if (self = [super initWithFrame:CGRectZero]) {
-		_surface = surface;
-		_sizeMeasureMode = sizeMeasureMode;
-		_surface.delegate = self;
-		_stage = surface.stage;
-		[self _updateViews];
+	if (self = [super initWithSurface:surface
+					  sizeMeasureMode:RCTSurfaceSizeMeasureModeWidthExact | RCTSurfaceSizeMeasureModeHeightExact]) {
+		self.backgroundColor = UIColor.clearColor;
+		self.opaque = NO;
 	}
-
 	return self;
 }
 
-- (void)dealloc {
-	[_surface stop];
-}
-
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
-	UIView *hitView = [super hitTest:point withEvent:event];
-	if (self.passThroughTouches && [self shouldPassTouches:hitView]) {
+	if (self.isHidden || !self.userInteractionEnabled || ![self pointInside:point withEvent:event]) {
 		return nil;
 	}
-	return hitView;
-}
-
-- (BOOL)shouldPassTouches:(UIView *)hitView {
-	if (!hitView) {
-		return true;
+	UIView *hitView = [super hitTest:point withEvent:event];
+	if (!self.passThroughTouches) {
+		// 阻断层在首帧 surface 尚未挂载完成时也立刻承接触摸，防止穿透到底层页面。
+		return hitView ?: self;
 	}
+	return [self _shouldPassTouches:hitView] ? nil : hitView;
+}
 
-	// RCTRootComponentView
-	if (hitView == _surfaceView || hitView == [_surfaceView.subviews firstObject]) {
-		return true;
+- (BOOL)_shouldPassTouches:(nullable UIView *)hitView {
+	if (hitView == nil || hitView == self || [hitView isKindOfClass:[RCTSurfaceView class]]) {
+		return YES;
 	}
-
-	return false;
-}
-
-- (void)layoutSubviews {
-	[super layoutSubviews];
-
-	CGSize minimumSize;
-	CGSize maximumSize;
-
-	RCTSurfaceMinimumSizeAndMaximumSizeFromSizeAndSizeMeasureMode(
-	  self.bounds.size, _sizeMeasureMode, &minimumSize, &maximumSize);
-	CGRect windowFrame = [self.window convertRect:self.frame fromView:self.superview];
-
-	[_surface setMinimumSize:minimumSize maximumSize:maximumSize viewportOffset:windowFrame.origin];
-}
-
-- (CGSize)intrinsicContentSize {
-	if (RCTSurfaceStageIsPreparing(_stage)) {
-		return CGSizeZero;
+	UIView *superview = hitView.superview;
+	if ([superview isKindOfClass:[RCTSurfaceView class]]) {
+		static Class rootComponentViewClass = Nil;
+		static Class surfaceRootViewClass = Nil;
+		static dispatch_once_t onceToken;
+		dispatch_once(&onceToken, ^{
+			rootComponentViewClass = NSClassFromString(@"RCTRootComponentView");
+			surfaceRootViewClass = NSClassFromString(@"RCTSurfaceRootView");
+		});
+		if ((rootComponentViewClass != Nil && [hitView isKindOfClass:rootComponentViewClass]) ||
+			(surfaceRootViewClass != Nil && [hitView isKindOfClass:surfaceRootViewClass])) {
+			return YES;
+		}
+		if (superview.subviews.count == 1 && hitView == superview.subviews.firstObject) {
+			return YES;
+		}
 	}
-
-	return _surface.intrinsicSize;
-}
-
-- (CGSize)sizeThatFits:(CGSize)size {
-	if (RCTSurfaceStageIsPreparing(_stage)) {
-		return CGSizeZero;
-	}
-
-	CGSize minimumSize;
-	CGSize maximumSize;
-
-	RCTSurfaceMinimumSizeAndMaximumSizeFromSizeAndSizeMeasureMode(size, _sizeMeasureMode, &minimumSize, &maximumSize);
-
-	return [_surface sizeThatFitsMinimumSize:minimumSize maximumSize:maximumSize];
-}
-
-- (void)setStage:(RCTSurfaceStage)stage {
-	if (stage == _stage) {
-		return;
-	}
-
-	BOOL shouldInvalidateLayout = RCTSurfaceStageIsRunning(stage) != RCTSurfaceStageIsRunning(_stage) ||
-	  RCTSurfaceStageIsPreparing(stage) != RCTSurfaceStageIsPreparing(_stage);
-
-	_stage = stage;
-
-	if (shouldInvalidateLayout) {
-		[self _invalidateLayout];
-		[self _updateViews];
-	}
-}
-
-- (void)setSizeMeasureMode:(RCTSurfaceSizeMeasureMode)sizeMeasureMode {
-	if (sizeMeasureMode == _sizeMeasureMode) {
-		return;
-	}
-
-	_sizeMeasureMode = sizeMeasureMode;
-	[self _invalidateLayout];
-}
-
-
-#pragma mark - isSurfaceViewVisible
-
-- (void)setIsSurfaceViewVisible:(BOOL)visible {
-	if (_isSurfaceViewVisible == visible) {
-		return;
-	}
-
-	_isSurfaceViewVisible = visible;
-
-	if (visible) {
-		_surfaceView = _surface.view;
-		_surfaceView.frame = self.bounds;
-		_surfaceView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-		[self addSubview:_surfaceView];
-	} else {
-		[_surfaceView removeFromSuperview];
-		_surfaceView = nil;
-	}
-}
-
-#pragma mark - UITraitCollection updates
-
-- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
-	[super traitCollectionDidChange:previousTraitCollection];
-
-	if (RCTSharedApplication().applicationState == UIApplicationStateBackground) {
-		return;
-	}
-
-	[[NSNotificationCenter defaultCenter]
-	  postNotificationName:RCTUserInterfaceStyleDidChangeNotification
-					object:self
-				  userInfo:@{
-					RCTUserInterfaceStyleDidChangeNotificationTraitCollectionKey : self.traitCollection,
-				  }];
-}
-
-#pragma mark - Private stuff
-
-- (void)_invalidateLayout {
-	[self invalidateIntrinsicContentSize];
-	[self.superview setNeedsLayout];
-}
-
-- (void)_updateViews {
-	self.isSurfaceViewVisible = RCTSurfaceStageIsRunning(_stage);
-}
-
-- (void)didMoveToWindow {
-	[super didMoveToWindow];
-	[self _updateViews];
-}
-
-#pragma mark - RCTSurfaceDelegate
-
-- (void)surface:(__unused RCTSurface *)surface didChangeStage:(RCTSurfaceStage)stage {
-	RCTExecuteOnMainQueue(^{
-		[self setStage:stage];
-	});
-}
-
-- (void)surface:(__unused RCTSurface *)surface didChangeIntrinsicSize:(__unused CGSize)intrinsicSize {
-	RCTExecuteOnMainQueue(^{
-		[self _invalidateLayout];
-	});
+	return NO;
 }
 
 @end

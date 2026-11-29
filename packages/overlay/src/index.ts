@@ -1,18 +1,52 @@
-import { type Insets } from 'react-native';
-import NativeOverlay, { type OverlayOptions } from './NativeOverlay';
+import { getOverlayMetrics, subscribeOverlayMetrics, useOverlayMetrics } from './metrics';
+import {
+	createOverlayChannel,
+	hideAllOverlays,
+	hideOverlay,
+	isOverlayVisible,
+	setOverlayOptions,
+	showOverlay,
+	updateOverlay,
+} from './store';
+import {
+	OverlayZIndex,
+	type OverlayChannel,
+	type OverlayChannelComponentProps,
+	type OverlayChannelConfig,
+	type OverlayFrame,
+	type OverlayInsets,
+	type OverlayMetrics,
+	type OverlayOptions,
+	type OverlayUpdateOptions,
+} from './types';
 
-export interface OverlayProps extends OverlayOptions {
-	insets: Insets;
-}
+const Overlay = {
+	show: showOverlay,
+	update: updateOverlay,
+	setOptions: setOverlayOptions,
+	hide: hideOverlay,
+	hideAll: hideAllOverlays,
+	isVisible: isOverlayVisible,
+	getMetrics: getOverlayMetrics,
+	subscribeMetrics: subscribeOverlayMetrics,
+};
 
-function show(moduleName: string, options: OverlayOptions) {
-	NativeOverlay.show(moduleName, options);
-}
+export {
+	Overlay,
+	OverlayZIndex,
+	getOverlayMetrics,
+	subscribeOverlayMetrics,
+	useOverlayMetrics,
+	createOverlayChannel,
+};
 
-function hide(moduleName: string, id: number) {
-	NativeOverlay.hide(moduleName, id);
-}
-
-const Overlay = { show, hide };
-
-export { Overlay };
+export type {
+	OverlayOptions,
+	OverlayUpdateOptions,
+	OverlayFrame,
+	OverlayInsets,
+	OverlayMetrics,
+	OverlayChannel,
+	OverlayChannelConfig,
+	OverlayChannelComponentProps,
+};

@@ -1,6 +1,7 @@
 package com.reactnative.overlay;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.facebook.react.ReactNativeHost;
 import com.facebook.react.ReactPackage;
@@ -13,9 +14,15 @@ import java.util.List;
 
 public class OverlayPackage implements ReactPackage {
 
+	@Nullable
 	private final ReactNativeHost reactNativeHost;
 
-	public OverlayPackage(ReactNativeHost reactNativeHost) {
+	public OverlayPackage() {
+		this.reactNativeHost = null;
+	}
+
+	@Deprecated
+	public OverlayPackage(@Nullable ReactNativeHost reactNativeHost) {
 		this.reactNativeHost = reactNativeHost;
 	}
 

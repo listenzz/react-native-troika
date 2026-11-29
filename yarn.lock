@@ -6373,11 +6373,6 @@ react-native-tab-view@^4.2.0:
   dependencies:
     use-latest-callback "^0.2.4"
 
-react-native-toast-hybrid@3.0.0:
-  version "3.0.0"
-  resolved "https://registry.npmmirror.com/react-native-toast-hybrid/-/react-native-toast-hybrid-3.0.0.tgz#a441d199390103ce808b6795088926ae03195f92"
-  integrity sha512-aYrmu6fmtEef2kUYaHoCDj5ri0PVEkCDm0lY48Y6IS1gA4mcIjpDA1KlO/tnNl+xs8Wf28y9B0J+V6vzSfNBhg==
-
 react-native-webview@^13.16.0:
   version "13.16.0"
   resolved "https://registry.npmmirror.com/react-native-webview/-/react-native-webview-13.16.0.tgz#c995148f944a7eaf12389f0e6d5c6f5e6a775686"

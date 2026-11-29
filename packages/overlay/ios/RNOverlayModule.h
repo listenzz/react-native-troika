@@ -6,7 +6,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class RCTHost;
 
-@interface RNOverlayModule : NSObject <NativeOverlaySpec, RCTInvalidating>
+@interface RNOverlayModule : NativeOverlaySpecBase <NativeOverlaySpec, RCTInvalidating>
 
 - (instancetype)initWithHost:(RCTHost *)host;
 
