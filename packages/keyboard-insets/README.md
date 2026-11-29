@@ -172,6 +172,15 @@ function InputSheet() {
 
 可运行示例：[TextInputBottomSheet](../../demo/bottom-sheet/TextInputBottomSheet/index.tsx)，在 **BottomSheet** 和 **Keyboard Insets** 菜单中均可进入 **BottomSheet + KeyboardInsetsView**。该示例使用外层整块避让、内容自然高度和操作区实测高度。手动核对键盘弹出后的输入、保存与关闭按钮，以及收键盘后恢复位置；组件层级测试不代替两端原生触摸验收。
 
+#### 原生键盘协同模式（`keyboardBehavior="lift"`）
+
+如果搭配 `@sdcx/bottom-sheet`，也可以在 `BottomSheet`（或 `BottomModal`）上设置 `keyboardBehavior="lift"`（默认 `'none'` 保持原有 `translationY` 行为不变）：
+
+- `KeyboardInsetsView` 通过零强依赖的 `SDCXKeyboardCoordination` 协议发现开启 `lift` 的 `BottomSheet`，将键盘高度直接委派给 `BottomSheet` 合入可用底部区，同时把自身 `translationY` 保持为 `0`，杜绝双重避让，也无需手算底部按钮的 `extraHeight`。
+- 当表单过高超出剩余可视区时，`BottomSheet` 自动通过 `SDCXScrollCoordination` 的 `ensureViewVisible` 滚动暴露焦点输入框。
+- 即使保持默认 `keyboardBehavior="none"`，`KeyboardInsetsView` 也会通过 `settledVerticalOffsetDelta` 补偿弹层展开动画期间 `autoFocus` 的终态位移，避免按中途帧误算偏移。
+- 演示入口：**BottomSheet → BottomSheet 顶层协同演示**，代码见 [BottomSheetCoordination](../../demo/bottom-sheet/BottomSheetCoordination/index.tsx)。
+
 ### 属性
 
 `KeyboardInsetsView` 本质上是个 `View`，所以你可以使用 `View` 的所有属性，也可以和 `View` 互相替换。

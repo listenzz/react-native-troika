@@ -57,4 +57,20 @@ public class SystemUI {
         return insets;
     }
 
+    public static int getRawBottomInsetForView(@NonNull View view) {
+        ViewGroup root = (ViewGroup) view.getRootView();
+        int windowHeight = root.getHeight();
+
+        Rect offset = new Rect();
+        view.getDrawingRect(offset);
+        root.offsetDescendantRectToMyCoords(view, offset);
+
+        int bottomMargin = 0;
+        if (view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
+            bottomMargin = lp.bottomMargin;
+        }
+        return windowHeight - offset.bottom - bottomMargin;
+    }
+
 }

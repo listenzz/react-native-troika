@@ -3,6 +3,9 @@
 #import "RNBottomSheetOffsetChangedEvent.h"
 
 #import "RNBottomSheetContentView.h"
+#import "RNBottomSheetKeyboardInsetManager.h"
+#import "RNBottomSheetMotionController.h"
+#import <SDCXCoordination/SDCXCoordination.h>
 
 #import <react/renderer/components/bottomsheet/ComponentDescriptors.h>
 #import <react/renderer/components/bottomsheet/EventEmitters.h>
@@ -38,7 +41,12 @@ RCTSendStateForNativeAnimations_DEPRECATED(NSInteger tag, NSString *state) {
 
 using namespace facebook::react;
 
-@interface RNBottomSheet () <UIGestureRecognizerDelegate>
+@interface RNBottomSheet () <
+	UIGestureRecognizerDelegate,
+	SDCXScrollableComposite,
+	SDCXDragPriorityContainer,
+	SDCXKeyboardInsetHost
+>
 
 @property(nonatomic, assign) BottomSheetStatus status;
 @property(nonatomic, assign) BottomSheetStatus finalStatus;
@@ -51,8 +59,6 @@ using namespace facebook::react;
 @property(nonatomic, strong) UIView *child;
 @property(nonatomic, strong) UIScrollView *target;
 @property(nonatomic, strong) UIPanGestureRecognizer *panGestureRecognizer;
-@property(nonatomic, strong) CADisplayLink *displayLink;
-@property(nonatomic, strong) UIViewPropertyAnimator *animator;
 
 - (void)requestStatus:(BottomSheetStatus)status requestId:(int32_t)requestId;
 - (void)cancelMotion;
@@ -72,8 +78,17 @@ using namespace facebook::react;
 	BOOL _requestPending;
 	BOOL _initialMotionScheduled;
 	BOOL _cancellingGesture;
-	NSUInteger _motionGeneration;
 	BottomSheetEventEmitter::OnStateChangedSource _eventSource;
+	NSMutableArray<UIScrollView *> *_trackedScrollViews;
+	BOOL _touchInsideTopOverscrollOwner;
+	BOOL _sheetDraggedInCurrentGesture;
+	BottomSheetKeyboardBehavior _keyboardBehavior;
+	CGFloat _keyboardInset;
+	CGFloat _keyboardExtraHeight;
+	BOOL _keyboardTransitioning;
+	__weak UIView *_keyboardFocusView;
+	RNBottomSheetKeyboardInsetManager *_keyboardInsetManager;
+	RNBottomSheetMotionController *_motionController;
 }
 
 // Needed because of this: https://github.com/facebook/react-native/pull/37274
@@ -105,8 +120,79 @@ using namespace facebook::react;
 		_lastParentHeight = NAN;
 		_lastTop = NAN;
 		_eventSource = BottomSheetEventEmitter::OnStateChangedSource::Layout;
+		_trackedScrollViews = [NSMutableArray array];
+		_keyboardBehavior = BottomSheetKeyboardBehavior::None;
+		_keyboardInset = 0.0;
+		_keyboardExtraHeight = 0.0;
+		_keyboardTransitioning = NO;
+		_keyboardFocusView = nil;
+		_keyboardInsetManager = [[RNBottomSheetKeyboardInsetManager alloc] init];
+		_motionController = [[RNBottomSheetMotionController alloc] init];
 	}
 	return self;
+}
+
+- (void)dealloc {
+	[self clearTrackedScrollViews];
+}
+
+- (void)clearTrackedScrollViews {
+	for (UIScrollView *scrollView in _trackedScrollViews) {
+		@try {
+			[scrollView removeObserver:self forKeyPath:@"contentOffset"];
+		} @catch (__unused NSException *exception) {
+		}
+	}
+	[_trackedScrollViews removeAllObjects];
+	self.target = nil;
+}
+
+- (CGFloat)minContentOffsetYForScrollView:(UIScrollView *)scrollView {
+	if (@available(iOS 11.0, *)) {
+		return -scrollView.adjustedContentInset.top;
+	}
+	return -scrollView.contentInset.top;
+}
+
+- (CGFloat)maxContentOffsetYForScrollView:(UIScrollView *)scrollView {
+	UIEdgeInsets insets = UIEdgeInsetsZero;
+	if (@available(iOS 11.0, *)) {
+		insets = scrollView.adjustedContentInset;
+	} else {
+		insets = scrollView.contentInset;
+	}
+	CGFloat minOffsetY = -insets.top;
+	return fmax(minOffsetY, scrollView.contentSize.height + insets.bottom - scrollView.bounds.size.height);
+}
+
+- (BOOL)canAnyTrackedScrollViewScrollUp {
+	for (UIScrollView *scrollView in _trackedScrollViews) {
+		CGFloat minOffsetY = [self minContentOffsetYForScrollView:scrollView];
+		if (scrollView.contentOffset.y > minOffsetY + 0.5) {
+			return YES;
+		}
+	}
+	return NO;
+}
+
+- (BOOL)shouldYieldTopOverscrollToDescendant {
+	return _touchInsideTopOverscrollOwner
+		&& !_sheetDraggedInCurrentGesture
+		&& self.child != nil
+		&& self.child.frame.origin.y <= self.minY + 0.5;
+}
+
+- (void)stopResidualDecelerationOnTrackedScrollViews {
+	for (UIScrollView *scrollView in _trackedScrollViews) {
+		if (scrollView.isDecelerating || scrollView.isTracking) {
+			CGFloat minOffsetY = [self minContentOffsetYForScrollView:scrollView];
+			CGFloat maxOffsetY = [self maxContentOffsetYForScrollView:scrollView];
+			CGFloat clampedY = fmin(fmax(scrollView.contentOffset.y, minOffsetY), maxOffsetY);
+			_nextReturn = YES;
+			[scrollView setContentOffset:CGPointMake(scrollView.contentOffset.x, clampedY) animated:NO];
+			_nextReturn = NO;
+		}
+	}
 }
 
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
@@ -127,11 +213,11 @@ using namespace facebook::react;
 
 - (void)unmountChildComponentView:(UIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index {
 	if (self.child == childComponentView) {
+		_keyboardFocusView = nil;
+		_keyboardExtraHeight = 0.0;
+		[_keyboardInsetManager resetWithClampOffset:YES];
 		[self cancelMotion];
-		if (self.target) {
-			[self.target removeObserver:self forKeyPath:@"contentOffset"];
-			self.target = nil;
-		}
+		[self clearTrackedScrollViews];
 		[self.child removeGestureRecognizer:_panGestureRecognizer];
 		self.child = nil;
 		_requestPending = NO;
@@ -158,7 +244,32 @@ using namespace facebook::react;
 		[self requestStatus:newViewProps.status requestId:newViewProps.requestId];
 	}
 
+	if (newViewProps.keyboardBehavior != oldViewProps.keyboardBehavior) {
+		[self applyKeyboardBehavior:newViewProps.keyboardBehavior];
+	}
+
 	[super updateProps:props oldProps:oldProps];
+}
+
+- (void)applyKeyboardBehavior:(BottomSheetKeyboardBehavior)behavior {
+	if (_keyboardBehavior == behavior) {
+		return;
+	}
+	_keyboardBehavior = behavior;
+	if (behavior != BottomSheetKeyboardBehavior::Lift && _keyboardInset > 0.0) {
+		_keyboardInset = 0.0;
+		_keyboardExtraHeight = 0.0;
+		_keyboardTransitioning = NO;
+		_keyboardFocusView = nil;
+		[_keyboardInsetManager resetWithClampOffset:YES];
+		if (self.child != nil && !_isInitialRender) {
+			[self layoutChild];
+		}
+	}
+	if (self.window != nil) {
+		[[NSNotificationCenter defaultCenter] postNotificationName:SDCXKeyboardCoordinationDidChangeNotification
+		                                                    object:self];
+	}
 }
 
 - (const BottomSheetEventEmitter &)eventEmitter {
@@ -166,22 +277,59 @@ using namespace facebook::react;
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
-	if (gestureRecognizer == self.panGestureRecognizer && otherGestureRecognizer == self.target.panGestureRecognizer) {
+	if (gestureRecognizer != self.panGestureRecognizer) {
+		return NO;
+	}
+	for (UIScrollView *scrollView in _trackedScrollViews) {
+		if (otherGestureRecognizer == scrollView.panGestureRecognizer) {
+			return YES;
+		}
+	}
+	UIView *otherView = otherGestureRecognizer.view;
+	if (otherView == nil || self.child == nil || ![otherView isDescendantOfView:self.child]) {
+		return NO;
+	}
+	if ([otherGestureRecognizer isKindOfClass:[UIScreenEdgePanGestureRecognizer class]]
+		|| [otherGestureRecognizer isKindOfClass:[UITapGestureRecognizer class]]
+		|| [otherGestureRecognizer isKindOfClass:[UILongPressGestureRecognizer class]]
+		|| [otherGestureRecognizer isKindOfClass:[UISwipeGestureRecognizer class]]
+		|| [otherGestureRecognizer isKindOfClass:[UIPinchGestureRecognizer class]]
+		|| [otherGestureRecognizer isKindOfClass:[UIRotationGestureRecognizer class]]) {
+		return NO;
+	}
+	if (SDCXViewGestureClaimPolicy(otherView) == SDCXGestureClaimPolicyExclusiveVertical) {
+		return NO;
+	}
+	if ([otherView isKindOfClass:[UIScrollView class]] && [self isHorizontal:(UIScrollView *)otherView]) {
+		return NO;
+	}
+	if (SDCXViewIsScrollCoordinator(otherView)) {
 		return YES;
+	}
+	if (![otherGestureRecognizer isKindOfClass:[UIPanGestureRecognizer class]] && _trackedScrollViews.count > 0) {
+		for (UIScrollView *scrollView in _trackedScrollViews) {
+			if ([scrollView isDescendantOfView:otherView] || [otherView isDescendantOfView:scrollView]) {
+				return YES;
+			}
+		}
 	}
 	return NO;
 }
 
-// Only a pan hosted directly by a horizontal collaborator opts into sheet-first
-// direction arbitration. Descendants keep their own priority (e.g. a slider in a pager).
 - (BOOL)isHorizontalContentPan:(UIGestureRecognizer *)recognizer {
 	UIView *view = recognizer.view;
+	if (SDCXViewIsHorizontalPreferred(view)) {
+		return YES;
+	}
 	return [view isKindOfClass:[RCTViewComponentView class]] &&
 		[((RCTViewComponentView *)view).nativeId hasPrefix:@"sdcx-pan-axis:horizontal:"];
 }
 
 - (BOOL)canCoordinateContentPan:(UIGestureRecognizer *)recognizer withSheetPan:(UIGestureRecognizer *)sheetPan {
 	UIView *view = recognizer.view;
+	if (SDCXViewIsScrollCoordinator(view)) {
+		return NO;
+	}
 	return sheetPan == self.panGestureRecognizer && recognizer != sheetPan &&
 		self.draggable && self.status != BottomSheetStatus::Settling && recognizer.enabled &&
 		[recognizer isKindOfClass:[UIPanGestureRecognizer class]] &&
@@ -229,31 +377,34 @@ using namespace facebook::react;
 		return YES;
 	}
 
-	if (self.target) {
-		[self.target removeObserver:self forKeyPath:@"contentOffset"];
-	}
-	self.target = nil;
+	[self clearTrackedScrollViews];
+	_touchInsideTopOverscrollOwner = NO;
+	_sheetDraggedInCurrentGesture = NO;
 
 	UIView *touchView = touch.view;
-	// UIPickerView owns its internal scroll offsets, including negative offsets
-	// used to center the first row. Sheet observation would clamp them to zero.
-	// Check the complete ancestry before choosing any nested UIScrollView.
-	for (UIView *ancestor = touchView; ancestor != nil && [ancestor isDescendantOfView:self]; ancestor = ancestor.superview) {
-		if ([ancestor isKindOfClass:[UIPickerView class]]) {
-			return NO;
-		}
+	if (SDCXIsTouchInsideExclusiveVertical(self, touchView)) {
+		return NO;
 	}
 
-	while (touchView != nil && [touchView isDescendantOfView:self]) {
-		if ([touchView isKindOfClass:[UIScrollView class]]) {
-			UIScrollView *scrollView = (UIScrollView *)touchView;
+	if (self.child != nil) {
+		CGPoint pointInChild = [touch locationInView:self.child];
+		SDCXOverscrollOwnership ownership = SDCXFindDescendantOverscrollOwnershipAtPoint(self.child, pointInChild);
+		_touchInsideTopOverscrollOwner = (ownership & SDCXOverscrollOwnershipTop) != 0;
+	}
+
+	UIView *cursor = touchView;
+	while (cursor != nil && [cursor isDescendantOfView:self]) {
+		if ([cursor isKindOfClass:[UIScrollView class]]) {
+			UIScrollView *scrollView = (UIScrollView *)cursor;
 			if (![self isHorizontal:scrollView]) {
-				self.target = scrollView;
-				[self.target addObserver:self forKeyPath:@"contentOffset" options:NSKeyValueObservingOptionNew | NSKeyValueObservingOptionOld context:nil];
-				break;
+				if (self.target == nil) {
+					self.target = scrollView;
+				}
+				[_trackedScrollViews addObject:scrollView];
+				[scrollView addObserver:self forKeyPath:@"contentOffset" options:NSKeyValueObservingOptionNew | NSKeyValueObservingOptionOld context:nil];
 			}
 		}
-		touchView = touchView.superview;
+		cursor = cursor.superview;
 	}
 
 	return YES;
@@ -262,11 +413,9 @@ using namespace facebook::react;
 - (void)willMoveToSuperview:(UIView *)superview {
 	[super willMoveToSuperview:superview];
 	if (superview == nil) {
+		[_keyboardInsetManager resetWithClampOffset:YES];
 		[self cancelMotion];
-		if (self.target) {
-			[self.target removeObserver:self forKeyPath:@"contentOffset"];
-			self.target = nil;
-		}
+		[self clearTrackedScrollViews];
 	}
 }
 
@@ -291,7 +440,13 @@ using namespace facebook::react;
 }
 
 - (BOOL)isHorizontal:(UIScrollView *)scrollView {
-	return scrollView.contentSize.width > self.frame.size.width;
+	if (SDCXViewIsHorizontalPreferred(scrollView)) {
+		return YES;
+	}
+	CGFloat boundsWidth = scrollView.bounds.size.width > 0.0 ? scrollView.bounds.size.width : self.frame.size.width;
+	BOOL scrollableHorizontally = scrollView.contentSize.width > boundsWidth + 1.0;
+	BOOL scrollableVertically = scrollView.contentSize.height > scrollView.bounds.size.height + 1.0;
+	return scrollableHorizontally && !scrollableVertically;
 }
 
 - (void)layoutSubviews {
@@ -318,6 +473,7 @@ using namespace facebook::react;
 			(!isnan(_lastChildHeight) && fabs(_lastChildHeight - childHeight) > 0.5) ||
 			(!isnan(_lastParentHeight) && fabs(_lastParentHeight - parentHeight) > 0.5);
 		// 首次布局或尺寸变化时重算布局基准，避免 fitToContents 动态高度导致 contentOffset 漂移
+		CGFloat baseMinY = fmax(0.0, parentHeight - childHeight);
 		if (isnan(_layoutContentTop) || metricsChanged) {
 			CGFloat currentY = self.child.frame.origin.y;
 			CGFloat targetY = (self.status == BottomSheetStatus::Collapsed) ? self.maxY
@@ -326,7 +482,7 @@ using namespace facebook::react;
 			if (fabs(currentY - targetY) > 0.5) {
 				_layoutContentTop = currentY;
 			} else {
-				_layoutContentTop = self.minY;  // 无法区分时假定布局在 minY（展开位）
+				_layoutContentTop = baseMinY;
 			}
 		}
 		_lastChildHeight = childHeight;
@@ -336,11 +492,11 @@ using namespace facebook::react;
 			self.child.frame = CGRectOffset(self.child.frame, 0, self.maxY - self.child.frame.origin.y);
 			if (_requestPending && !_initialMotionScheduled) {
 				_initialMotionScheduled = YES;
-				NSUInteger generation = _motionGeneration;
+				NSUInteger generation = _motionController.generation;
 				__weak RNBottomSheet *weakSelf = self;
 				dispatch_async(dispatch_get_main_queue(), ^{
 					RNBottomSheet *sheet = weakSelf;
-					if (!sheet || sheet->_motionGeneration != generation) return;
+					if (!sheet || sheet->_motionController.generation != generation) return;
 					sheet->_initialMotionScheduled = NO;
 					if (sheet.child && sheet->_requestPending) {
 						[sheet settleToStatus:sheet.finalStatus withFling:YES];
@@ -351,6 +507,9 @@ using namespace facebook::react;
 			self.child.frame = CGRectOffset(self.child.frame, 0, self.maxY - self.child.frame.origin.y);
 		} else if (self.status == BottomSheetStatus::Expanded) {
 			self.child.frame = CGRectOffset(self.child.frame, 0, self.minY - self.child.frame.origin.y);
+			if (_keyboardBehavior == BottomSheetKeyboardBehavior::Lift && _keyboardInset > 0.0) {
+				[self updateKeyboardOverlapForExpandedState];
+			}
 		} else if (self.status == BottomSheetStatus::Hidden) {
 			self.child.frame = CGRectOffset(self.child.frame, 0, self.frame.size.height - self.child.frame.origin.y);
 		} else if (self.status == BottomSheetStatus::Settling) {
@@ -361,14 +520,13 @@ using namespace facebook::react;
 			// If Fabric changes the geometry, continue from the last visible position.
 			if (metricsChanged || offsetsChanged || fabs(self.child.frame.origin.y - targetTop) > 0.5) {
 				CGFloat currentTop = isnan(_lastTop) ? self.child.frame.origin.y : _lastTop;
-				[self.animator stopAnimation:YES];
-				self.animator = nil;
+				[_motionController cancelWithChild:nil fallbackTop:currentTop];
 				self.child.frame = CGRectOffset(self.child.frame, 0, currentTop - self.child.frame.origin.y);
 				[self settleToStatus:self.finalStatus withFling:YES];
 			} else {
 				CALayer *presentation = self.child.layer.presentationLayer;
 				CGFloat currentTop = presentation ? presentation.frame.origin.y : _lastTop;
-				if (!isnan(currentTop)) [self dispatchOnSlide:currentTop];
+				if (!isnan(currentTop)) [self dispatchOnSlide:currentTop syncFabric:NO forceSync:NO];
 			}
 			return;
 		} else if (self.status == BottomSheetStatus::Dragging) {
@@ -377,15 +535,26 @@ using namespace facebook::react;
 				CGFloat clampedTop = fmin(fmax(_lastTop, self.minY), self.maxY);
 				self.child.frame = CGRectOffset(self.child.frame, 0, clampedTop - self.child.frame.origin.y);
 			}
+			[self dispatchOnSlide:self.child.frame.origin.y syncFabric:NO forceSync:NO];
+			return;
 		}
-		[self dispatchOnSlide:self.child.frame.origin.y];
+		[self dispatchOnSlide:self.child.frame.origin.y syncFabric:YES forceSync:YES];
 	}
 }
 
 - (void)calculateOffset {
 	CGFloat parentHeight = self.frame.size.height;
-	self.minY = fmax(0, parentHeight - self.child.frame.size.height);
-	self.maxY = fmax(self.minY, parentHeight - self.peekHeight);
+	CGFloat childHeight = self.child.frame.size.height;
+	CGFloat activeLift = (_keyboardBehavior == BottomSheetKeyboardBehavior::Lift && _keyboardInset > 0.0)
+		? _keyboardInset
+		: 0.0;
+	CGFloat effectiveBottom = fmax(0.0, parentHeight - activeLift);
+	self.minY = fmax(0.0, effectiveBottom - childHeight);
+	if (self.peekHeight > 0.0) {
+		self.maxY = fmax(self.minY, effectiveBottom - self.peekHeight);
+	} else {
+		self.maxY = fmax(self.minY, parentHeight);
+	}
 }
 
 - (void)handlePan:(UIPanGestureRecognizer *)pan {
@@ -393,68 +562,56 @@ using namespace facebook::react;
 		return;
 	}
 
+	if (pan.state == UIGestureRecognizerStateBegan) {
+		_sheetDraggedInCurrentGesture = NO;
+	}
+
 	CGFloat translationY = [pan translationInView:self.child].y;
 	[pan setTranslation:CGPointZero inView:self.child];
 
 	CGFloat top = self.child.frame.origin.y;
+	BOOL hasTrackedScroll = _trackedScrollViews.count > 0;
+	BOOL canScrollUp = [self canAnyTrackedScrollViewScrollUp];
+	BOOL yieldTopOverscroll = [self shouldYieldTopOverscrollToDescendant];
 
-	if (pan.state == UIGestureRecognizerStateChanged) {
-		[self setStateInternal:BottomSheetStatus::Dragging];
-	}
-
-	// 如果有嵌套滚动
-	if (self.target) {
-		if(translationY > 0 && top < self.maxY && self.target.contentOffset.y <= 0) {
-			//向下拖
-			CGFloat y = fmin(top + translationY, self.maxY);
-			self.child.frame = CGRectOffset(self.child.frame, 0, y - top);
-			[self dispatchOnSlide:self.child.frame.origin.y];
-		}
-
-		if (translationY < 0 && top > self.minY) {
-			//向上拖
-			CGFloat y = fmax(top + translationY, self.minY);
-			self.child.frame = CGRectOffset(self.child.frame, 0, y - top);
-			[self dispatchOnSlide:self.child.frame.origin.y];
+	if (translationY > 0 && top < self.maxY && (!hasTrackedScroll || !canScrollUp) && !yieldTopOverscroll) {
+		CGFloat nextY = fmin(top + translationY, self.maxY);
+		if (fabs(nextY - top) > 0.01) {
+			_sheetDraggedInCurrentGesture = YES;
+			[self setStateInternal:BottomSheetStatus::Dragging];
+			self.child.frame = CGRectOffset(self.child.frame, 0, nextY - top);
+			[self dispatchOnSlide:self.child.frame.origin.y syncFabric:NO forceSync:NO];
 		}
 	}
 
-	// 没有嵌套滚动
-	if (!self.target) {
-		if(translationY > 0 && top < self.maxY) {
-			//向下拖
-			CGFloat y = fmin(top + translationY, self.maxY);
-			self.child.frame = CGRectOffset(self.child.frame, 0, y - top);
-			[self dispatchOnSlide:self.child.frame.origin.y];
-		}
-
-		if (translationY < 0 && top > self.minY) {
-			//向上拖
-			CGFloat y = fmax(top + translationY, self.minY);
-			self.child.frame = CGRectOffset(self.child.frame, 0, y - top);
-			[self dispatchOnSlide:self.child.frame.origin.y];
+	if (translationY < 0 && top > self.minY) {
+		CGFloat nextY = fmax(top + translationY, self.minY);
+		if (fabs(nextY - top) > 0.01) {
+			_sheetDraggedInCurrentGesture = YES;
+			[self setStateInternal:BottomSheetStatus::Dragging];
+			self.child.frame = CGRectOffset(self.child.frame, 0, nextY - top);
+			[self dispatchOnSlide:self.child.frame.origin.y syncFabric:NO forceSync:NO];
 		}
 	}
 
 	if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
-		// RCTLogInfo(@"velocity:%f", [pan velocityInView:self.child].y);
+		BOOL dragged = _sheetDraggedInCurrentGesture;
+		_sheetDraggedInCurrentGesture = NO;
+		CGFloat currentTop = self.child.frame.origin.y;
+		if (!dragged && (fabs(currentTop - self.minY) < 0.5 || fabs(currentTop - self.maxY) < 0.5)) {
+			return;
+		}
 		CGFloat velocity = [pan velocityInView:self.child].y;
 		if (velocity > 400) {
-			if (self.target && self.target.contentOffset.y <= 0) {
-				//如果是类似轻扫的那种
+			if ((!hasTrackedScroll || !canScrollUp) && !yieldTopOverscroll) {
 				[self settleToStatus:BottomSheetStatus::Collapsed withFling:YES];
-			}
-
-			if (!self.target) {
-				//如果是类似轻扫的那种
-				[self settleToStatus:BottomSheetStatus::Collapsed withFling:YES];
+			} else {
+				[self settleToStatus:BottomSheetStatus::Expanded withFling:YES];
 			}
 		} else if (velocity < -400) {
-			//如果是类似轻扫的那种
 			[self settleToStatus:BottomSheetStatus::Expanded withFling:YES];
 		} else {
-			//如果是普通拖拽
-			if(fabs(self.child.frame.origin.y - self.minY) > fabs(self.child.frame.origin.y - self.maxY)) {
+			if (fabs(currentTop - self.minY) > fabs(currentTop - self.maxY)) {
 				[self settleToStatus:BottomSheetStatus::Collapsed withFling:YES];
 			} else {
 				[self settleToStatus:BottomSheetStatus::Expanded withFling:YES];
@@ -481,20 +638,19 @@ using namespace facebook::react;
 	}
 
 	CGFloat dy = oldY - newY;
+	CGFloat minOffsetY = [self minContentOffsetYForScrollView:target];
 
 	if (dy > 0) {
-		//向下
-		if(target.contentOffset.y < 0){
+		if (target.contentOffset.y < minOffsetY && ![self shouldYieldTopOverscrollToDescendant]) {
 			_nextReturn = true;
-			target.contentOffset = CGPointMake(0, 0);
+			target.contentOffset = CGPointMake(target.contentOffset.x, minOffsetY);
 		}
 	}
 
 	if (dy < 0) {
-		//向上
-		if (self.child.frame.origin.y > self.minY) {
+		if (self.child != nil && self.child.frame.origin.y > self.minY + 0.5) {
 			_nextReturn = true;
-			target.contentOffset = CGPointMake(0, oldY);
+			target.contentOffset = CGPointMake(target.contentOffset.x, fmax(minOffsetY, oldY));
 		}
 	}
 }
@@ -543,20 +699,8 @@ using namespace facebook::react;
 }
 
 - (void)cancelMotion {
-	_motionGeneration += 1;
 	_initialMotionScheduled = NO;
-	if (self.animator) {
-		CGFloat currentTop = self.child.layer.presentationLayer ?
-			self.child.layer.presentationLayer.frame.origin.y : _lastTop;
-		[self.animator stopAnimation:YES];
-		self.animator = nil;
-		if (self.child && !isnan(currentTop)) {
-			self.child.frame = CGRectOffset(self.child.frame, 0, currentTop - self.child.frame.origin.y);
-			_lastTop = currentTop;
-		}
-	}
-	[self stopWatchBottomSheetTransition];
-	self.target.pagingEnabled = NO;
+	_lastTop = [_motionController cancelWithChild:self.child fallbackTop:_lastTop];
 }
 
 - (void)settleToStatus:(BottomSheetStatus)status withFling:(BOOL)fling {
@@ -575,40 +719,32 @@ using namespace facebook::react;
 }
 
 - (void)settleToStatus:(BottomSheetStatus)status top:(CGFloat)top withFling:(BOOL)fling {
-	if (self.animator) {
-		// Retarget from the visible position, not the previous animation's model frame.
-		CALayer *presentation = self.child.layer.presentationLayer;
-		CGFloat currentTop = presentation ? presentation.frame.origin.y : self.child.frame.origin.y;
-		[self.animator stopAnimation:YES];
-		self.animator = nil;
-		self.child.frame = CGRectOffset(self.child.frame, 0, currentTop - self.child.frame.origin.y);
-	}
-
 	self.finalStatus = status;
-	NSUInteger generation = ++_motionGeneration;
-	if (fabs(self.child.frame.origin.y - top) < 0.5) {
-		[self stopWatchBottomSheetTransition];
-		self.target.pagingEnabled = NO;
-		self.child.frame = CGRectOffset(self.child.frame, 0, top - self.child.frame.origin.y);
-		[self dispatchOnSlide:top];
-		[self setStateInternal:status];
-		return;
-	}
-	self.target.pagingEnabled = YES;
-	[self setStateInternal:BottomSheetStatus::Settling];
-	[self startWatchBottomSheetTransition];
-
-	UIViewAnimationOptions options = UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionCurveEaseOut;
-
-	self.animator = [UIViewPropertyAnimator runningPropertyAnimatorWithDuration:0.3 delay:0 options:options animations:^{
-		self.child.frame = CGRectOffset(self.child.frame, 0, top - self.child.frame.origin.y);
-	} completion:^(UIViewAnimatingPosition finalPosition) {
-		if (self->_motionGeneration != generation || finalPosition != UIViewAnimatingPositionEnd) return;
-		self.target.pagingEnabled = NO;
-		self.animator = nil;
-		[self stopWatchBottomSheetTransition];
-		[self setStateInternal:status];
-	}];
+	__weak RNBottomSheet *weakSelf = self;
+	[_motionController animateChild:self.child
+	                          toTop:top
+	                    onImmediate:^{
+		                    RNBottomSheet *strongSelf = weakSelf;
+		                    if (strongSelf == nil) return;
+		                    [strongSelf dispatchOnSlide:top syncFabric:YES forceSync:YES];
+		                    [strongSelf setStateInternal:status];
+	                    }
+	                        onStart:^{
+		                        RNBottomSheet *strongSelf = weakSelf;
+		                        if (strongSelf == nil) return;
+		                        [strongSelf stopResidualDecelerationOnTrackedScrollViews];
+		                        [strongSelf setStateInternal:BottomSheetStatus::Settling];
+	                        }
+	                        onFrame:^(CGFloat presentationTop) {
+		                        RNBottomSheet *strongSelf = weakSelf;
+		                        if (strongSelf == nil) return;
+		                        [strongSelf dispatchOnSlide:presentationTop syncFabric:NO forceSync:NO];
+	                        }
+	                     onComplete:^{
+		                     RNBottomSheet *strongSelf = weakSelf;
+		                     if (strongSelf == nil) return;
+		                     [strongSelf setStateInternal:status];
+	                     }];
 }
 
 - (void)setStateInternal:(BottomSheetStatus)status {
@@ -622,15 +758,22 @@ using namespace facebook::react;
 	}
 
 	if (status == BottomSheetStatus::Expanded) {
-		[self dispatchOnSlide:self.minY];
+		[self dispatchOnSlide:self.minY syncFabric:YES forceSync:YES];
+		if (_keyboardBehavior == BottomSheetKeyboardBehavior::Lift && _keyboardInset > 0.0) {
+			[self updateKeyboardOverlapForExpandedState];
+		} else if (_keyboardBehavior != BottomSheetKeyboardBehavior::Lift && self.window != nil) {
+			[[NSNotificationCenter defaultCenter] postNotificationName:SDCXKeyboardCoordinationDidChangeNotification
+			                                                    object:self];
+		}
 	}
 
 	if (status == BottomSheetStatus::Hidden) {
-		[self dispatchOnSlide:self.frame.size.height];
+		[_keyboardInsetManager resetWithClampOffset:YES];
+		[self dispatchOnSlide:self.frame.size.height syncFabric:YES forceSync:YES];
 	}
 
 	if (status == BottomSheetStatus::Collapsed) {
-		[self dispatchOnSlide:self.maxY];
+		[self dispatchOnSlide:self.maxY syncFabric:YES forceSync:YES];
 	}
 
 	if (status == BottomSheetStatus::Collapsed ||
@@ -644,14 +787,20 @@ using namespace facebook::react;
 }
 
 - (void)dispatchOnSlide:(CGFloat)top {
+	BOOL shouldSync = self.status != BottomSheetStatus::Settling
+		&& self.status != BottomSheetStatus::Dragging
+		&& !_keyboardTransitioning;
+	[self dispatchOnSlide:top syncFabric:shouldSync forceSync:NO];
+}
+
+- (void)dispatchOnSlide:(CGFloat)top syncFabric:(BOOL)syncFabric forceSync:(BOOL)forceSync {
 	_lastTop = top;
 	if (top < 0 || self.maxY == 0) {
 		return;
 	}
-	// 传的是「实际 top - 布局 top」的差值，供 getContentOriginOffset 做 hit-test 校正
-	if ([self.child respondsToSelector:@selector(updateContentOffset:)]) {
+	if (syncFabric && !isnan(_layoutContentTop) && [self.child respondsToSelector:@selector(updateContentOffset:force:)]) {
 		CGFloat offsetY = top - _layoutContentTop;
-		[(id)self.child updateContentOffset:offsetY];
+		[(id)self.child updateContentOffset:offsetY force:forceSync];
 	}
 	[self emitSlide:top];
 }
@@ -702,58 +851,177 @@ using namespace facebook::react;
 	}
 }
 
-- (void)startWatchBottomSheetTransition {
-	[self stopWatchBottomSheetTransition];
-	_displayLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(watchBottomSheetTransition)];
-	_displayLink.preferredFramesPerSecond = 120;
-	[_displayLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
-}
-
-- (void)stopWatchBottomSheetTransition {
-	if (_displayLink) {
-		[_displayLink invalidate];
-		_displayLink = nil;
-	}
-}
-
-- (void)watchBottomSheetTransition {
-	CGFloat top = [self.child.layer presentationLayer].frame.origin.y;
-	[self dispatchOnSlide:top];
-}
-
 - (void)cacheRootView {
-	if (_reactRootView) {
-		return;
-	}
-
-	UIView *v = self;
-	while (v) {
-		if ([NSStringFromClass([v class]) isEqualToString:@"RCTSurfaceView"]) {
-			_reactRootView = v;
-			return;
-		}
-		v = v.superview;
+	if (_reactRootView == nil) {
+		_reactRootView = SDCXFindReactSurfaceView(self);
 	}
 }
 
 - (void)cancelRootViewTouches {
-	if (!_reactRootView) {
-		return;
-	}
-	[self cancelTouchesInView:_reactRootView];
+	SDCXCancelReactSurfaceTouches(_reactRootView);
 }
 
-- (void)cancelTouchesInView:(UIView *)view {
-	NSArray<UIGestureRecognizer *> *gestureRecognizers = view.gestureRecognizers;
-	if (gestureRecognizers.count > 0) {
-		for (UIGestureRecognizer *gr in gestureRecognizers) {
-			Class surfaceTouchHandlerClass = NSClassFromString(@"RCTSurfaceTouchHandler");
-			if (surfaceTouchHandlerClass && [gr isKindOfClass:surfaceTouchHandlerClass]) {
-				gr.enabled = NO;
-				gr.enabled = YES;
-				continue;
-			}
+#pragma mark - SDCXScrollableComposite & SDCXDragPriorityContainer
+
+- (BOOL)sdcx_canContainerDragInDirection:(NSInteger)direction {
+	if (!self.draggable || self.child == nil || self.status == BottomSheetStatus::Hidden || self.status == BottomSheetStatus::Settling) {
+		return NO;
+	}
+	CGFloat top = self.child.frame.origin.y;
+	if (direction > 0) {
+		return top > self.minY + 0.5;
+	}
+	if (direction < 0) {
+		return top > self.minY + 0.5 && top < self.maxY - 0.5;
+	}
+	return NO;
+}
+
+- (nullable UIScrollView *)sdcx_activeScrollView {
+	if (SDCXIsViewVisibleInViewport(self.child, self.target)) {
+		return self.target;
+	}
+	return SDCXFindVisibleVerticalScrollView(self.child, self.child);
+}
+
+- (BOOL)sdcx_canScrollVertically:(NSInteger)direction {
+	if ([self sdcx_canContainerDragInDirection:direction]) {
+		return YES;
+	}
+	UIScrollView *active = [self sdcx_activeScrollView];
+	if (active == nil) {
+		return NO;
+	}
+	if (direction < 0) {
+		return active.contentOffset.y > SDCXScrollViewMinOffsetY(active) + 0.5;
+	}
+	if (direction > 0) {
+		return active.contentOffset.y < SDCXScrollViewMaxOffsetY(active) - 0.5;
+	}
+	return NO;
+}
+
+- (void)sdcx_scrollToTopAnimated:(BOOL)animated {
+	if (self.child == nil) {
+		return;
+	}
+	for (UIView *subview in self.child.subviews) {
+		if (SDCXIsViewVisibleInViewport(self.child, subview) && SDCXViewScrollToTop(subview, animated)) {
+			return;
 		}
+	}
+	UIScrollView *active = [self sdcx_activeScrollView];
+	if (active != nil) {
+		CGPoint topOffset = CGPointMake(active.contentOffset.x, SDCXScrollViewMinOffsetY(active));
+		[active setContentOffset:topOffset animated:animated];
+	}
+}
+
+- (CGFloat)sdcx_ensureViewVisible:(UIView *)targetView extraBottom:(CGFloat)extraBottom animated:(BOOL)animated {
+	if (targetView == nil || self.child == nil || ![targetView isDescendantOfView:self.child]) {
+		return 0.0;
+	}
+	return SDCXEnsureViewVisibleInContainer(self, targetView, extraBottom, animated);
+}
+
+- (void)updateKeyboardOverlapForExpandedState {
+	if (_keyboardBehavior != BottomSheetKeyboardBehavior::Lift
+		|| self.status != BottomSheetStatus::Expanded
+		|| self.child == nil
+		|| self.bounds.size.height <= 0.0
+		|| self.child.bounds.size.height <= 0.0) {
+		return;
+	}
+	CGFloat effectiveBottom = fmax(0.0, self.frame.size.height - _keyboardInset);
+	CGFloat overlap = fmax(0.0, (self.child.frame.origin.y + self.child.frame.size.height) - effectiveBottom);
+	if (_keyboardInset > 0.0 && overlap > 0.5) {
+		UIView *focusView = _keyboardFocusView;
+		if (focusView != nil && (focusView.window == nil || ![focusView isDescendantOfView:self.child])) {
+			focusView = nil;
+		}
+		UIScrollView *focusScrollView = SDCXFindVerticalScrollViewAncestor(focusView, self);
+		UIScrollView *tracked = _keyboardInsetManager.trackedScrollView;
+		if (focusScrollView == nil && tracked != nil && [tracked isDescendantOfView:self.child]) {
+			focusScrollView = tracked;
+		}
+		CGFloat desiredInset = overlap + _keyboardExtraHeight;
+		[_keyboardInsetManager applyDesiredBottomInset:desiredInset toScrollView:focusScrollView clampOffset:NO];
+		if (focusView != nil) {
+			[self sdcx_ensureViewVisible:focusView extraBottom:desiredInset animated:NO];
+		}
+	} else {
+		[_keyboardInsetManager resetWithClampOffset:!_keyboardTransitioning];
+	}
+}
+
+#pragma mark - SDCXKeyboardInsetHost
+
+- (BOOL)sdcx_acceptsKeyboardInset {
+	return _keyboardBehavior == BottomSheetKeyboardBehavior::Lift;
+}
+
+- (CGFloat)sdcx_settledVerticalOffsetDelta {
+	if (self.child == nil || self.bounds.size.height <= 0.0) {
+		return 0.0;
+	}
+	if (self.status != BottomSheetStatus::Settling && !_requestPending) {
+		return 0.0;
+	}
+	CGFloat currentTop = self.child.frame.origin.y;
+	CGFloat targetTop = self.finalStatus == BottomSheetStatus::Expanded ? self.minY
+		: (self.finalStatus == BottomSheetStatus::Collapsed ? self.maxY : self.frame.size.height);
+	return targetTop - currentTop;
+}
+
+- (void)sdcx_applyKeyboardInset:(CGFloat)inset
+                 keyboardHeight:(CGFloat)keyboardHeight
+                    extraHeight:(CGFloat)extraHeight
+                      focusView:(nullable UIView *)focusView
+                  transitioning:(BOOL)transitioning {
+	if (_keyboardBehavior != BottomSheetKeyboardBehavior::Lift) {
+		return;
+	}
+	CGFloat clampedInset = fmax(0.0, inset);
+	_keyboardInset = clampedInset;
+	_keyboardExtraHeight = fmax(0.0, extraHeight);
+	_keyboardTransitioning = transitioning;
+	if (focusView != nil) {
+		_keyboardFocusView = focusView;
+	} else if (clampedInset <= 0.0 && !transitioning) {
+		_keyboardFocusView = nil;
+		_keyboardExtraHeight = 0.0;
+	}
+	if (self.child == nil || self.bounds.size.height <= 0.0 || self.child.bounds.size.height <= 0.0) {
+		return;
+	}
+	[self calculateOffset];
+
+	if (self.status == BottomSheetStatus::Expanded) {
+		CGFloat targetTop = self.minY;
+		if (fabs(self.child.frame.origin.y - targetTop) > 0.01) {
+			self.child.frame = CGRectOffset(self.child.frame, 0, targetTop - self.child.frame.origin.y);
+		}
+		[self dispatchOnSlide:targetTop syncFabric:!transitioning forceSync:!transitioning];
+		[self updateKeyboardOverlapForExpandedState];
+	} else if (self.status == BottomSheetStatus::Collapsed && self.peekHeight > 0.0) {
+		if (clampedInset <= 0.0) {
+			[_keyboardInsetManager resetWithClampOffset:!transitioning];
+		}
+		CGFloat targetTop = self.maxY;
+		if (fabs(self.child.frame.origin.y - targetTop) > 0.01) {
+			self.child.frame = CGRectOffset(self.child.frame, 0, targetTop - self.child.frame.origin.y);
+		}
+		[self dispatchOnSlide:targetTop syncFabric:!transitioning forceSync:!transitioning];
+	} else if (self.status == BottomSheetStatus::Settling) {
+		if (clampedInset <= 0.0) {
+			[_keyboardInsetManager resetWithClampOffset:!transitioning];
+		}
+		if (self.finalStatus == BottomSheetStatus::Expanded
+			|| (self.finalStatus == BottomSheetStatus::Collapsed && self.peekHeight > 0.0)) {
+			[self settleToStatus:self.finalStatus withFling:YES];
+		}
+	} else if (clampedInset <= 0.0) {
+		[_keyboardInsetManager resetWithClampOffset:!transitioning];
 	}
 }
 

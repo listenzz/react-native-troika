@@ -29,6 +29,7 @@ typedef struct {
 
 /** Updates Fabric state so getContentOriginOffset corrects hit-testing. Call when transform.ty changes. */
 - (void)updateTranslationY:(CGFloat)translationY;
+- (void)updateTranslationY:(CGFloat)translationY force:(BOOL)force;
 
 @end
 

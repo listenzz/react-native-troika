@@ -35,6 +35,9 @@
 		"test": "jest",
 		"lint": "eslint . --fix --ext .js,.jsx,.ts,.tsx"
 	},
+	"dependencies": {
+		"@sdcx/coordination": "^1.0.0"
+	},
 	"peerDependencies": {
 		"react": ">=16.8",
 		"react-native": ">=0.60"

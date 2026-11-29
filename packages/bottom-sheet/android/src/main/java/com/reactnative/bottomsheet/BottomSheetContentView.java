@@ -20,6 +20,7 @@ import com.facebook.react.views.view.ReactViewGroup;
 public class BottomSheetContentView extends ReactViewGroup {
 
     private StateWrapper stateWrapper;
+    private double lastSyncedOffsetDip = Double.NaN;
 
     public BottomSheetContentView(Context context) {
         super(context);
@@ -27,6 +28,7 @@ public class BottomSheetContentView extends ReactViewGroup {
 
     public void setStateWrapper(StateWrapper wrapper) {
         this.stateWrapper = wrapper;
+        this.lastSyncedOffsetDip = Double.NaN;
     }
 
     /**
@@ -34,11 +36,21 @@ public class BottomSheetContentView extends ReactViewGroup {
      * getContentOriginOffset can correct hit-testing. Called by the parent BottomSheet.
      */
     public void updateContentOffset(int offsetPx) {
-        if (stateWrapper != null) {
-            WritableMap map = Arguments.createMap();
-            map.putDouble("contentOffset", PixelUtil.toDIPFromPixel(offsetPx));
-            stateWrapper.updateState(map);
+        updateContentOffset(offsetPx, false);
+    }
+
+    public void updateContentOffset(int offsetPx, boolean force) {
+        if (stateWrapper == null) {
+            return;
         }
+        double offsetDip = PixelUtil.toDIPFromPixel(offsetPx);
+        if (!force && !Double.isNaN(lastSyncedOffsetDip) && Math.abs(lastSyncedOffsetDip - offsetDip) < 0.1) {
+            return;
+        }
+        lastSyncedOffsetDip = offsetDip;
+        WritableMap map = Arguments.createMap();
+        map.putDouble("contentOffset", offsetDip);
+        stateWrapper.updateState(map);
     }
 
 	@NonNull

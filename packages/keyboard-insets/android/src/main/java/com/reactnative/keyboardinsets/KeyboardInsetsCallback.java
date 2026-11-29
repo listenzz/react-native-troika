@@ -67,6 +67,12 @@ public class KeyboardInsetsCallback extends WindowInsetsAnimationCompat.Callback
         transitioning = false;
 
         if (!shouldHandleKeyboardTransition(focusView)) {
+            if (shouldHandleActiveAvoidanceCleanup()) {
+                if (!SystemUI.isImeVisible(view)) {
+                    focusView = null;
+                }
+                autoHandler.onEnd(null, keyboardHeight);
+            }
             return;
         }
 
@@ -86,6 +92,10 @@ public class KeyboardInsetsCallback extends WindowInsetsAnimationCompat.Callback
     @Override
     public WindowInsetsCompat onProgress(@NonNull WindowInsetsCompat insets, @NonNull List<WindowInsetsAnimationCompat> runningAnimations) {
         if (!shouldHandleKeyboardTransition(focusView)) {
+            if (shouldHandleActiveAvoidanceCleanup()) {
+                autoHandler.handleKeyboardTransition(insets, null);
+                return WindowInsetsCompat.CONSUMED;
+            }
             return insets;
         }
         handleKeyboardTransition(insets);
@@ -104,6 +114,10 @@ public class KeyboardInsetsCallback extends WindowInsetsAnimationCompat.Callback
         }
 
         if (!shouldHandleKeyboardTransition(focusView)) {
+            if (!SystemUI.isImeVisible(view) && shouldHandleActiveAvoidanceCleanup()) {
+                this.focusView = null;
+                autoHandler.onApplyWindowInsets(insets, null, keyboardHeight);
+            }
             return insets;
         }
 
@@ -145,6 +159,10 @@ public class KeyboardInsetsCallback extends WindowInsetsAnimationCompat.Callback
             return insetsView == view;
         }
         return false;
+    }
+
+    private boolean shouldHandleActiveAvoidanceCleanup() {
+        return view.isAutoMode() && autoHandler.hasActiveKeyboardAvoidance();
     }
 
     private static KeyboardInsetsView findClosestKeyboardInsetsView(View focus) {

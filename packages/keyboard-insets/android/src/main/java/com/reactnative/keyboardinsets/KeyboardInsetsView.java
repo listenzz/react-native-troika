@@ -9,6 +9,7 @@ import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.uimanager.StateWrapper;
 import com.facebook.react.uimanager.PixelUtil;
 import com.facebook.react.views.view.ReactViewGroup;
+import androidx.core.view.ViewCompat;
 
 public class KeyboardInsetsView extends ReactViewGroup {
 
@@ -17,6 +18,7 @@ public class KeyboardInsetsView extends ReactViewGroup {
     private float extraHeight = 0.0f;
 
     private StateWrapper mStateWrapper;
+    private double lastSyncedTranslationDip = Double.NaN;
 
     public KeyboardInsetsView(Context context) {
         super(context);
@@ -24,6 +26,7 @@ public class KeyboardInsetsView extends ReactViewGroup {
 
     public void setStateWrapper(StateWrapper wrapper) {
         mStateWrapper = wrapper;
+        lastSyncedTranslationDip = Double.NaN;
     }
 
     /**
@@ -31,11 +34,21 @@ public class KeyboardInsetsView extends ReactViewGroup {
      * can correct hit-testing. Call this whenever setTranslationY is applied.
      */
     public void updateTranslationY(float translationY) {
-        if (mStateWrapper != null) {
-            WritableMap map = Arguments.createMap();
-            map.putDouble("translationY", PixelUtil.toDIPFromPixel(translationY));
-            mStateWrapper.updateState(map);
+        updateTranslationY(translationY, false);
+    }
+
+    public void updateTranslationY(float translationY, boolean force) {
+        if (mStateWrapper == null) {
+            return;
         }
+        double translationDip = PixelUtil.toDIPFromPixel(translationY);
+        if (!force && !Double.isNaN(lastSyncedTranslationDip) && Math.abs(lastSyncedTranslationDip - translationDip) < 0.1) {
+            return;
+        }
+        lastSyncedTranslationDip = translationDip;
+        WritableMap map = Arguments.createMap();
+        map.putDouble("translationY", translationDip);
+        mStateWrapper.updateState(map);
     }
 
     public void setMode(String mode) {
@@ -47,7 +60,13 @@ public class KeyboardInsetsView extends ReactViewGroup {
     }
 
     public void setExtraHeight(float extraHeight) {
+        if (Math.abs(this.extraHeight - extraHeight) <= 0.01f) {
+            return;
+        }
         this.extraHeight = extraHeight;
+        if (isAttachedToWindow()) {
+            ViewCompat.requestApplyInsets(this);
+        }
     }
 
     public float getExtraHeight() {

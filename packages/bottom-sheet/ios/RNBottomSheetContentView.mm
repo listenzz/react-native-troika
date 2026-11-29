@@ -13,6 +13,7 @@ using namespace facebook::react;
 
 @implementation RNBottomSheetContentView {
 	std::shared_ptr<const BottomSheetContentViewShadowNode::ConcreteState> _state;
+	CGFloat _lastSyncedContentOffset;
 }
 
 + (void)load {
@@ -27,18 +28,31 @@ using namespace facebook::react;
 	if (self = [super initWithFrame:frame]) {
 		static const auto defaultProps = std::make_shared<const BottomSheetContentViewProps>();
 		_props = defaultProps;
+		_lastSyncedContentOffset = NAN;
 	}
 	return self;
 }
 
 - (void)updateState:(const facebook::react::State::Shared &)state oldState:(const facebook::react::State::Shared &)oldState {
+	BOOL firstAttach = (_state == nullptr);
 	_state = std::static_pointer_cast<const BottomSheetContentViewShadowNode::ConcreteState>(state);
+	if (firstAttach) {
+		_lastSyncedContentOffset = NAN;
+	}
 }
 
 - (void)updateContentOffset:(CGFloat)contentOffset {
+	[self updateContentOffset:contentOffset force:NO];
+}
+
+- (void)updateContentOffset:(CGFloat)contentOffset force:(BOOL)force {
 	if (!_state) {
 		return;
 	}
+	if (!force && !isnan(_lastSyncedContentOffset) && fabs(_lastSyncedContentOffset - contentOffset) < 0.1) {
+		return;
+	}
+	_lastSyncedContentOffset = contentOffset;
 	_state->updateState(
 		[contentOffset](const BottomSheetContentViewShadowNode::ConcreteState::Data &oldData) -> BottomSheetContentViewShadowNode::ConcreteState::SharedData {
 			auto newData = oldData;

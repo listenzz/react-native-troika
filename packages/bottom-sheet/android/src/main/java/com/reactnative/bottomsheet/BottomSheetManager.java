@@ -1,6 +1,7 @@
 package com.reactnative.bottomsheet;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.facebook.react.common.MapBuilder;
 import com.facebook.react.uimanager.PixelUtil;
@@ -71,6 +72,12 @@ public class BottomSheetManager extends ViewGroupManager<BottomSheet> implements
 	@ReactProp(name = "draggable")
 	public void setDraggable(BottomSheet view, boolean draggable) {
 		view.setDraggable(draggable);
+	}
+
+	@Override
+	@ReactProp(name = "keyboardBehavior")
+	public void setKeyboardBehavior(BottomSheet view, @Nullable String keyboardBehavior) {
+		view.setKeyboardBehavior(keyboardBehavior);
 	}
 
 }

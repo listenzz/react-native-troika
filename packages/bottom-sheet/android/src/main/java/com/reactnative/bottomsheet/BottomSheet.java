@@ -14,15 +14,18 @@ import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.widget.ScrollView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.math.MathUtils;
 import androidx.core.util.Pools;
-import androidx.core.view.NestedScrollingParent;
+import androidx.core.view.NestedScrollingParent3;
 import androidx.core.view.NestedScrollingParentHelper;
+import androidx.core.view.ScrollingView;
 import androidx.core.view.ViewCompat;
 import androidx.customview.widget.ViewDragHelper;
 
@@ -35,11 +38,23 @@ import com.facebook.react.uimanager.events.Event;
 import com.facebook.react.uimanager.events.EventDispatcher;
 import com.facebook.react.uimanager.events.NativeGestureUtil;
 import com.facebook.react.views.view.ReactViewGroup;
+import com.sdcx.coordination.DragPriorityContainer;
+import com.sdcx.coordination.FocusVisibilityHelper;
+import com.sdcx.coordination.GestureClaimParticipant;
+import com.sdcx.coordination.HitTestHelper;
+import com.sdcx.coordination.KeyboardInsetHost;
+import com.sdcx.coordination.KeyboardInsetPayload;
+import com.sdcx.coordination.OverscrollOwner;
+import com.sdcx.coordination.ScrollCoordination;
+import com.sdcx.coordination.ScrollableComposite;
+import com.sdcx.coordination.ScrollableLookup;
 
 import java.lang.ref.WeakReference;
 
 @SuppressLint("ViewConstructor")
-public class BottomSheet extends ReactViewGroup implements NestedScrollingParent, ReactPointerEventsView {
+public class BottomSheet extends ReactViewGroup
+    implements NestedScrollingParent3, ReactPointerEventsView,
+        ScrollableComposite, DragPriorityContainer, KeyboardInsetHost {
 
     private static final String TAG = "ReactBottomSheet";
 
@@ -60,10 +75,8 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
     private boolean pendingProps;
     private boolean pendingCommand;
     private String eventSource = "layout";
-    private Runnable initialSettle;
-    private BottomSheetStatus settleTarget = COLLAPSED;
-
-    private SettleRunnable settleRunnable = null;
+    private final BottomSheetMotionController motionController = new BottomSheetMotionController();
+    private final BottomSheetKeyboardInsetManager keyboardInsetManager = new BottomSheetKeyboardInsetManager();
 
     private boolean draggable;
 
@@ -77,8 +90,24 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
 
     @Nullable
     private WeakReference<View> nestedScrollingChildRef;
+    @Nullable
+    private WeakReference<View> activeNestedTargetRef;
+    private final Rect viewportRect = new Rect();
+    private final Rect candidateRect = new Rect();
+    private final int[] viewportLocation = new int[2];
+    private final int[] candidateLocation = new int[2];
+    private final float[] contentLocalPoint = new float[2];
 
     private boolean touchingScrollingChild;
+    private boolean touchInsideTopOverscrollOwner;
+    private boolean nestedTargetTopOverscrollOwner;
+    private boolean didDragInNestedScroll;
+    private boolean liftOnKeyboard = false;
+    private int keyboardInsetPx = 0;
+    private int keyboardExtraHeightPx = 0;
+    private boolean keyboardTransitioning = false;
+    @Nullable
+    private WeakReference<View> keyboardFocusViewRef;
 
     @Nullable
     private ViewDragHelper viewDragHelper;
@@ -143,6 +172,7 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
             boolean offsetsChanged = previousExpandedOffset != expandedOffset || previousCollapsedOffset != collapsedOffset;
 
             int top = contentView.getTop();
+            int baseExpandedOffset = Math.max(0, currentParentHeight - currentContentHeight);
             if (isFirstLayout || isContentHeightChanged || isParentHeightChanged) {
                 if (status == COLLAPSED || status == EXPANDED || status == HIDDEN) {
                     int targetTop = status == COLLAPSED
@@ -151,8 +181,7 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
                     if (Math.abs(top - targetTop) > 1) {
                         layoutContentTop = top;
                     } else {
-                        // 无法区分时按 expanded 位作为布局基准，避免初始 collapsed + peekHeight 0 误判
-                        layoutContentTop = expandedOffset;
+                        layoutContentTop = baseExpandedOffset;
                     }
                 } else {
                     layoutContentTop = top;
@@ -161,16 +190,19 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
             if (isFirstLayout) {
                 child.offsetTopAndBottom(collapsedOffset - top);
                 if (pendingCommand) {
-                    initialSettle = () -> {
-                        initialSettle = null;
-                        if (contentView == child && pendingCommand) settleToStatus(child, requestedStatus);
-                    };
-                    ViewCompat.postOnAnimation(child, initialSettle);
+                    motionController.scheduleInitialSettle(child, () -> {
+                        if (contentView == child && pendingCommand) {
+                            settleToStatus(child, requestedStatus);
+                        }
+                    });
                 }
             } else if (status == COLLAPSED) {
                 child.offsetTopAndBottom(collapsedOffset - top);
             } else if (status == EXPANDED) {
                 child.offsetTopAndBottom(expandedOffset - top);
+                if (liftOnKeyboard && keyboardInsetPx > 0) {
+                    updateKeyboardOverlapForExpandedState(keyboardTransitioning);
+                }
             } else if (status == HIDDEN) {
                 child.offsetTopAndBottom(getHeight() - top);
             } else if (status == SETTLING) {
@@ -180,8 +212,9 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
                     int currentTop = MathUtils.clamp(lastTop, expandedOffset, collapsedOffset);
                     child.offsetTopAndBottom(currentTop - top);
                 }
-                if ((isContentHeightChanged || isParentHeightChanged || offsetsChanged) && settleRunnable != null) {
-                    settleToStatus(child, settleRunnable.targetStatus);
+                BottomSheetStatus activeTarget = motionController.getActiveSettleTarget();
+                if ((isContentHeightChanged || isParentHeightChanged || offsetsChanged) && activeTarget != null) {
+                    settleToStatus(child, activeTarget);
                 }
             } else if (status == DRAGGING) {
                 // Layout 中断了拖拽，恢复到最近一次的拖拽位置
@@ -190,13 +223,17 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
                     child.offsetTopAndBottom(clampedTop - top);
                 }
             }
-            dispatchOnSlide(child.getTop());
+            boolean settled = status != SETTLING && status != DRAGGING;
+            dispatchOnSlide(child.getTop(), settled, settled);
         }
     }
 
     @Override
     protected void onDetachedFromWindow() {
         getViewTreeObserver().removeOnPreDrawListener(preDrawListener);
+        keyboardFocusViewRef = null;
+        keyboardExtraHeightPx = 0;
+        keyboardInsetManager.reset(true);
         cancelMotion();
         super.onDetachedFromWindow();
     }
@@ -207,13 +244,16 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
         // Android merges a detached view's listeners into the window observer on attach.
         getViewTreeObserver().addOnPreDrawListener(preDrawListener);
         if ((pendingCommand || status == SETTLING || status == DRAGGING) && contentView != null && layoutContentTop >= 0) {
-            settleToStatus(contentView, pendingCommand || status == DRAGGING ? requestedStatus : settleTarget);
+            settleToStatus(contentView, pendingCommand || status == DRAGGING ? requestedStatus : motionController.getSettleTarget());
         }
     }
 
     @Override
     public void onViewRemoved(View child) {
         if (child == contentView) {
+            keyboardFocusViewRef = null;
+            keyboardExtraHeightPx = 0;
+            keyboardInsetManager.reset(true);
             cancelMotion();
             contentView = null;
             layoutContentTop = -1;
@@ -225,18 +265,11 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
     }
 
     private void cancelMotion() {
-        if (contentView != null && initialSettle != null) contentView.removeCallbacks(initialSettle);
-        initialSettle = null;
-        cancelSettle();
-        if (viewDragHelper != null) viewDragHelper.cancel();
+        motionController.cancelMotion(contentView, viewDragHelper);
     }
 
     private void cancelSettle() {
-        if (settleRunnable != null) {
-            settleRunnable.isPosted = false;
-            settleRunnable.view.removeCallbacks(settleRunnable);
-            settleRunnable = null;
-        }
+        motionController.cancelSettle();
     }
 
     private final ViewTreeObserver.OnPreDrawListener preDrawListener = () -> {
@@ -249,8 +282,145 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
     };
 
     private void calculateOffset() {
-        expandedOffset = Math.max(0, getHeight() - contentView.getHeight());
-        collapsedOffset = Math.max(getHeight() - peekHeight, expandedOffset);
+        int activeLift = liftOnKeyboard && keyboardInsetPx > 0 ? keyboardInsetPx : 0;
+        int effectiveBottom = Math.max(0, getHeight() - activeLift);
+        expandedOffset = Math.max(0, effectiveBottom - contentView.getHeight());
+        if (peekHeight > 0) {
+            collapsedOffset = Math.max(effectiveBottom - peekHeight, expandedOffset);
+        } else {
+            collapsedOffset = Math.max(getHeight(), expandedOffset);
+        }
+    }
+
+    public void setKeyboardBehavior(@Nullable String behavior) {
+        boolean nextLift = "lift".equals(behavior);
+        if (liftOnKeyboard == nextLift) {
+            return;
+        }
+        liftOnKeyboard = nextLift;
+        if (!liftOnKeyboard && keyboardInsetPx > 0) {
+            keyboardInsetPx = 0;
+            keyboardExtraHeightPx = 0;
+            keyboardTransitioning = false;
+            keyboardFocusViewRef = null;
+            keyboardInsetManager.reset(true);
+            if (contentView != null && layoutContentTop >= 0) {
+                layoutChild();
+            }
+        }
+        if (isAttachedToWindow()) {
+            ViewCompat.requestApplyInsets(this);
+        }
+    }
+
+    @Override
+    public boolean acceptsKeyboardInset() {
+        return liftOnKeyboard;
+    }
+
+    @Override
+    public double getSettledVerticalOffsetDelta() {
+        if (contentView == null || getHeight() <= 0) {
+            return 0.0;
+        }
+        if (status != SETTLING && !pendingCommand) {
+            return 0.0;
+        }
+        BottomSheetStatus target = status == SETTLING ? motionController.getSettleTarget() : requestedStatus;
+        int targetTop = target == EXPANDED ? expandedOffset : (target == COLLAPSED ? collapsedOffset : getHeight());
+        return targetTop - contentView.getTop();
+    }
+
+    @Override
+    public void applyKeyboardInset(@NonNull KeyboardInsetPayload payload) {
+        if (!liftOnKeyboard) {
+            return;
+        }
+        int nextInset = Math.max(0, Math.round(payload.insetPx));
+        int extraHeightPx = Math.max(0, Math.round(payload.extraHeightPx));
+        View focusView = payload.focusView;
+        boolean transitioning = payload.transitioning;
+
+        keyboardInsetPx = nextInset;
+        keyboardExtraHeightPx = extraHeightPx;
+        keyboardTransitioning = transitioning;
+        if (focusView != null) {
+            keyboardFocusViewRef = new WeakReference<>(focusView);
+        } else if (nextInset <= 0 && !transitioning) {
+            keyboardFocusViewRef = null;
+            keyboardExtraHeightPx = 0;
+        }
+        if (contentView == null || getHeight() <= 0 || contentView.getHeight() <= 0) {
+            return;
+        }
+        calculateOffset();
+
+        if (status == EXPANDED) {
+            int targetTop = expandedOffset;
+            int delta = targetTop - contentView.getTop();
+            if (delta != 0) {
+                ViewCompat.offsetTopAndBottom(contentView, delta);
+            }
+            dispatchOnSlide(contentView.getTop(), !transitioning, !transitioning);
+            updateKeyboardOverlapForExpandedState(transitioning);
+        } else if (status == COLLAPSED && peekHeight > 0) {
+            if (nextInset <= 0) {
+                keyboardInsetManager.reset(!transitioning);
+            }
+            int targetTop = collapsedOffset;
+            int delta = targetTop - contentView.getTop();
+            if (delta != 0) {
+                ViewCompat.offsetTopAndBottom(contentView, delta);
+            }
+            dispatchOnSlide(contentView.getTop(), !transitioning, !transitioning);
+        } else if (status == SETTLING && motionController.isSettling()) {
+            if (nextInset <= 0) {
+                keyboardInsetManager.reset(!transitioning);
+            }
+            BottomSheetStatus settleTarget = motionController.getSettleTarget();
+            if (settleTarget == EXPANDED || (settleTarget == COLLAPSED && peekHeight > 0)) {
+                settleToStatus(contentView, settleTarget);
+            }
+        } else if (nextInset <= 0) {
+            keyboardInsetManager.reset(!transitioning);
+        }
+    }
+
+    private void updateKeyboardOverlapForExpandedState(boolean transitioning) {
+        if (!liftOnKeyboard || status != EXPANDED || contentView == null || getHeight() <= 0 || contentView.getHeight() <= 0) {
+            return;
+        }
+        int effectiveBottom = Math.max(0, getHeight() - keyboardInsetPx);
+        int overlap = Math.max(0, (contentView.getTop() + contentView.getHeight()) - effectiveBottom);
+        if (keyboardInsetPx > 0 && overlap > 0) {
+            View focusView = keyboardFocusViewRef != null ? keyboardFocusViewRef.get() : null;
+            if (focusView != null && (!focusView.isAttachedToWindow() || !isDescendant(focusView))) {
+                focusView = null;
+            }
+            View scrollTarget = ScrollableLookup.findVerticalScrollableAncestor(focusView, this);
+            if (scrollTarget == null) {
+                View existing = keyboardInsetManager.getTrackedTarget();
+                if (existing != null && isDescendant(existing)) {
+                    scrollTarget = existing;
+                }
+            }
+            int desiredPadding = overlap + keyboardExtraHeightPx;
+            boolean paddingChanged = keyboardInsetManager.applyDesiredBottomPadding(scrollTarget, desiredPadding, false);
+            if (focusView != null) {
+                ensureViewVisible(focusView, desiredPadding);
+                if (paddingChanged && scrollTarget != null && !(scrollTarget instanceof ScrollView)) {
+                    final View capturedFocus = focusView;
+                    final int capturedExtra = desiredPadding;
+                    scrollTarget.post(() -> {
+                        if (liftOnKeyboard && keyboardInsetPx > 0 && status == EXPANDED && capturedFocus.isAttachedToWindow()) {
+                            ensureViewVisible(capturedFocus, capturedExtra);
+                        }
+                    });
+                }
+            }
+        } else {
+            keyboardInsetManager.reset(!transitioning);
+        }
     }
 
     public void setPeekHeight(int peekHeight) {
@@ -273,7 +443,11 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
         if (viewDragHelper != null) viewDragHelper.cancel();
         reset();
         touchingScrollingChild = false;
+        touchInsideTopOverscrollOwner = false;
+        nestedTargetTopOverscrollOwner = false;
+        didDragInNestedScroll = false;
         nestedScrollingChildRef = null;
+        activeNestedTargetRef = null;
     }
 
     public void setStatus(BottomSheetStatus status) {
@@ -307,7 +481,7 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
         pendingCommand = true;
         // A request can arrive after the child is laid out but before the next draw.
         if (contentView != null && layoutContentTop < 0) layoutChild();
-        if (contentView == null || layoutContentTop < 0 || initialSettle != null) return;
+        if (contentView == null || layoutContentTop < 0 || motionController.hasPendingInitialSettle()) return;
         if (sameTarget && status == SETTLING) return;
         settleToStatus(contentView, target);
     }
@@ -315,17 +489,30 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
     @Nullable
     @VisibleForTesting
     View findScrollingChild(View view) {
+        if (view == null || view.getVisibility() != VISIBLE) {
+            return null;
+        }
+        if (ScrollCoordination.getGestureClaimPolicy(view) == GestureClaimParticipant.POLICY_EXCLUSIVE_VERTICAL) {
+            return null;
+        }
+        if (ScrollCoordination.isScrollCoordinator(view)) {
+            if (isViewVisibleInViewport(view)) {
+                return view;
+            }
+            return null;
+        }
         if (ViewCompat.isNestedScrollingEnabled(view)) {
             if (!view.canScrollHorizontally(1) && !view.canScrollHorizontally(-1) &&
-                (view.canScrollVertically(-1) || view.canScrollVertically(1))) {
+                (view.canScrollVertically(-1) || view.canScrollVertically(1)) &&
+                isViewVisibleInViewport(view)) {
                 return view;
             }
         }
 
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
-            for (int i = 0, count = group.getChildCount(); i < count; i++) {
-                View child = group.getChildAt(i);
+            for (int index = 0, count = group.getChildCount(); index < count; index++) {
+                View child = group.getChildAt(index);
                 if (child.getVisibility() == VISIBLE) {
                     View scrollingChild = findScrollingChild(child);
                     if (scrollingChild != null) {
@@ -336,6 +523,127 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
         }
 
         return null;
+    }
+
+    @Nullable
+    private View findScrollingChildFromHitTarget(@Nullable View hitTarget) {
+        View cursor = hitTarget;
+        while (cursor != null && cursor != this) {
+            if (ScrollCoordination.getGestureClaimPolicy(cursor) == GestureClaimParticipant.POLICY_EXCLUSIVE_VERTICAL) {
+                return null;
+            }
+            if (ScrollCoordination.isScrollCoordinator(cursor)) {
+                return cursor;
+            }
+            if (ViewCompat.isNestedScrollingEnabled(cursor)) {
+                boolean scrollableVertically = cursor.canScrollVertically(-1) || cursor.canScrollVertically(1);
+                boolean scrollableHorizontally = cursor.canScrollHorizontally(-1) || cursor.canScrollHorizontally(1);
+                if (scrollableVertically && !scrollableHorizontally) {
+                    return cursor;
+                }
+            }
+            ViewParent parent = cursor.getParent();
+            cursor = parent instanceof View ? (View) parent : null;
+        }
+        return null;
+    }
+
+    private boolean isDescendant(@Nullable View candidate) {
+        return ScrollableLookup.isDescendant(this, candidate);
+    }
+
+    private boolean canAnyDescendantScrollUp(@NonNull View target) {
+        View cursor = target;
+        while (cursor != null && cursor != this) {
+            if (ScrollCoordination.canScrollVertically(cursor, -1)) {
+                return true;
+            }
+            ViewParent parent = cursor.getParent();
+            cursor = parent instanceof View ? (View) parent : null;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean canContainerDragInDirection(int direction) {
+        if (!draggable || contentView == null || status == HIDDEN || status == SETTLING) {
+            return false;
+        }
+        int currentTop = contentView.getTop();
+        if (direction > 0) {
+            return currentTop > expandedOffset;
+        }
+        if (direction < 0) {
+            return currentTop > expandedOffset && currentTop < collapsedOffset;
+        }
+        return false;
+    }
+
+    private boolean isViewVisibleInViewport(@NonNull View candidate) {
+        if (!candidate.isAttachedToWindow() || !candidate.isShown()) {
+            return false;
+        }
+        if (contentView != null && contentView.getWidth() > 0 && contentView.getHeight() > 0) {
+            if (candidate.getWidth() <= 0 || candidate.getHeight() <= 0) {
+                return false;
+            }
+            contentView.getLocationInWindow(viewportLocation);
+            candidate.getLocationInWindow(candidateLocation);
+            viewportRect.set(
+                viewportLocation[0],
+                viewportLocation[1],
+                viewportLocation[0] + contentView.getWidth(),
+                viewportLocation[1] + contentView.getHeight()
+            );
+            candidateRect.set(
+                candidateLocation[0],
+                candidateLocation[1],
+                candidateLocation[0] + candidate.getWidth(),
+                candidateLocation[1] + candidate.getHeight()
+            );
+            return Rect.intersects(viewportRect, candidateRect);
+        }
+        return true;
+    }
+
+    @Override
+    @Nullable
+    public View getActiveScrollableView() {
+        View active = activeNestedTargetRef != null ? activeNestedTargetRef.get() : null;
+        if (active != null && isDescendant(active) && isViewVisibleInViewport(active)) {
+            return active;
+        }
+        View child = findScrollingChild(contentView);
+        if (child != null) {
+            View resolved = ScrollCoordination.resolveActiveScrollable(child);
+            return resolved != null ? resolved : child;
+        }
+        return null;
+    }
+
+    @Override
+    public boolean canCompositeScrollVertically(int direction) {
+        if (canContainerDragInDirection(direction)) {
+            return true;
+        }
+        View active = getActiveScrollableView();
+        return active != null && ScrollCoordination.canScrollVertically(active, direction);
+    }
+
+    @Override
+    public void scrollCompositeToTop(boolean animated) {
+        View child = findScrollingChild(contentView);
+        if (child != null) {
+            ScrollCoordination.scrollToTop(child, animated);
+        }
+    }
+
+    @Override
+    public int ensureViewVisible(@NonNull View targetView, int extraBottomPx) {
+        if (contentView == null || !isDescendant(targetView)) {
+            return 0;
+        }
+        return FocusVisibilityHelper.ensureViewVisibleInContainer(this, targetView, extraBottomPx);
     }
 
 	@NonNull
@@ -399,6 +707,7 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 touchingScrollingChild = false;
+                touchInsideTopOverscrollOwner = false;
                 activePointerId = MotionEvent.INVALID_POINTER_ID;
                 // Reset the ignore flag
                 if (ignoreEvents) {
@@ -407,14 +716,38 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
                 }
                 break;
             case MotionEvent.ACTION_DOWN:
-                nestedScrollingChildRef = new WeakReference<>(findScrollingChild(contentView));
                 int initialX = (int) event.getX();
                 initialY = (int) event.getY();
-                // Only intercept nested scrolling events here if the view not being moved by the
-                // ViewDragHelper.
+                touchInsideTopOverscrollOwner = false;
+                touchingScrollingChild = false;
+                if (contentView == null || !isPointInChildBounds(contentView, initialX, initialY)) {
+                    nestedScrollingChildRef = null;
+                    ignoreEvents = true;
+                    break;
+                }
+                if (!HitTestHelper.mapPointToChild(this, contentView, initialX, initialY, contentLocalPoint)) {
+                    nestedScrollingChildRef = null;
+                    ignoreEvents = true;
+                    break;
+                }
+                float contentLocalX = contentLocalPoint[0];
+                float contentLocalY = contentLocalPoint[1];
+                View hitTarget = HitTestHelper.findHitTargetAt(contentView, contentLocalX, contentLocalY);
+                if (hitTarget == null || ScrollCoordination.isDescendantOfExclusiveVertical(hitTarget, this)) {
+                    nestedScrollingChildRef = null;
+                    ignoreEvents = true;
+                    break;
+                }
+                int overscrollOwnership = ScrollCoordination.findDescendantOverscrollOwnershipAt(
+                    contentView,
+                    contentLocalX,
+                    contentLocalY
+                );
+                touchInsideTopOverscrollOwner = (overscrollOwnership & OverscrollOwner.OVERSCROLL_TOP) != 0;
+                View hitScrollingChild = findScrollingChildFromHitTarget(hitTarget);
+                nestedScrollingChildRef = new WeakReference<>(hitScrollingChild);
                 if (status != SETTLING) {
-                    View scroll = nestedScrollingChildRef != null ? nestedScrollingChildRef.get() : null;
-                    if (scroll != null && isPointInChildBounds(scroll, initialX, initialY)) {
+                    if (hitScrollingChild != null && isPointInChildBounds(hitScrollingChild, initialX, initialY)) {
                         activePointerId = event.getPointerId(event.getActionIndex());
                         touchingScrollingChild = true;
                     }
@@ -483,48 +816,89 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
     }
 
     @Override
+    public boolean onStartNestedScroll(@NonNull View child, @NonNull View target, int axes, int type) {
+        if (type != ViewCompat.TYPE_TOUCH) {
+            return false;
+        }
+        if (!draggable || gestureInterrupted || status == SETTLING || contentView == null) {
+            return false;
+        }
+        if ((axes & ViewCompat.SCROLL_AXIS_VERTICAL) == 0) {
+            return false;
+        }
+        if (ScrollCoordination.isDescendantOfExclusiveVertical(target, this)) {
+            return false;
+        }
+        return isDescendant(target);
+    }
+
+    @Override
     public boolean onStartNestedScroll(@NonNull View child, @NonNull View target, int nestedScrollAxes) {
-        return draggable && !gestureInterrupted && status != SETTLING
-            && (nestedScrollAxes & ViewCompat.SCROLL_AXIS_VERTICAL) != 0;
+        return onStartNestedScroll(child, target, nestedScrollAxes, ViewCompat.TYPE_TOUCH);
+    }
+
+    @Override
+    public void onNestedScrollAccepted(@NonNull View child, @NonNull View target, int axes, int type) {
+        nestedScrollingParentHelper.onNestedScrollAccepted(child, target, axes, type);
+        if (type == ViewCompat.TYPE_TOUCH) {
+            lastNestedScrollDy = 0;
+            didDragInNestedScroll = false;
+            activeNestedTargetRef = new WeakReference<>(target);
+            int ownership = ScrollCoordination.findAncestorOverscrollOwnershipBetween(target, this);
+            nestedTargetTopOverscrollOwner = touchInsideTopOverscrollOwner
+                || (ownership & OverscrollOwner.OVERSCROLL_TOP) != 0;
+        }
     }
 
     @Override
     public void onNestedScrollAccepted(@NonNull View child, @NonNull View target, int axes) {
-        lastNestedScrollDy = 0;
-        nestedScrollingParentHelper.onNestedScrollAccepted(child, target, axes);
+        onNestedScrollAccepted(child, target, axes, ViewCompat.TYPE_TOUCH);
     }
 
     @Override
-    public void onNestedPreScroll(@NonNull View target, int dx, int dy, @NonNull int[] consumed) {
-        if (!draggable || gestureInterrupted || status == SETTLING || contentView == null) return;
-        View scrollingChild = nestedScrollingChildRef != null ? nestedScrollingChildRef.get() : null;
-        if (target != scrollingChild) {
+    public void onNestedPreScroll(@NonNull View target, int dx, int dy, @NonNull int[] consumed, int type) {
+        if (type != ViewCompat.TYPE_TOUCH || !draggable || gestureInterrupted || status == SETTLING || contentView == null) {
+            return;
+        }
+        if (!isDescendant(target)) {
             return;
         }
 
         View child = contentView;
         int currentTop = child.getTop();
         int newTop = currentTop - dy;
-        if (dy > 0) { // Upward
-            if (newTop < expandedOffset) {
-                consumed[1] = currentTop - expandedOffset;
-                ViewCompat.offsetTopAndBottom(child, -consumed[1]);
-                setStatusInternal(EXPANDED);
-            } else {
-                consumed[1] = dy;
-                ViewCompat.offsetTopAndBottom(child, -dy);
-                setStatusInternal(DRAGGING);
-            }
-        } else if (dy < 0) { // Downward
-            if (!target.canScrollVertically(-1)) {
-                if (newTop <= collapsedOffset) {
-                    consumed[1] = dy;
+        if (dy > 0) {
+            if (currentTop > expandedOffset) {
+                if (newTop < expandedOffset) {
+                    int consumeY = currentTop - expandedOffset;
+                    consumed[1] += consumeY;
+                    ViewCompat.offsetTopAndBottom(child, -consumeY);
+                    didDragInNestedScroll = true;
+                    setStatusInternal(EXPANDED);
+                } else {
+                    consumed[1] += dy;
                     ViewCompat.offsetTopAndBottom(child, -dy);
+                    didDragInNestedScroll = true;
+                    setStatusInternal(DRAGGING);
+                }
+            }
+        } else if (dy < 0) {
+            boolean midDrag = currentTop > expandedOffset;
+            boolean canStartCollapse = !nestedTargetTopOverscrollOwner && !canAnyDescendantScrollUp(target);
+            if (midDrag || canStartCollapse) {
+                if (newTop <= collapsedOffset) {
+                    consumed[1] += dy;
+                    ViewCompat.offsetTopAndBottom(child, -dy);
+                    didDragInNestedScroll = true;
                     setStatusInternal(DRAGGING);
                 } else {
-                    consumed[1] = currentTop - collapsedOffset;
-                    ViewCompat.offsetTopAndBottom(child, -consumed[1]);
-                    setStatusInternal(COLLAPSED);
+                    int consumeY = currentTop - collapsedOffset;
+                    if (consumeY != 0) {
+                        consumed[1] += consumeY;
+                        ViewCompat.offsetTopAndBottom(child, -consumeY);
+                        didDragInNestedScroll = true;
+                        setStatusInternal(COLLAPSED);
+                    }
                 }
             }
         }
@@ -535,22 +909,40 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
     }
 
     @Override
+    public void onNestedPreScroll(@NonNull View target, int dx, int dy, @NonNull int[] consumed) {
+        onNestedPreScroll(target, dx, dy, consumed, ViewCompat.TYPE_TOUCH);
+    }
+
+    @Override
     public int getNestedScrollAxes() {
         return nestedScrollingParentHelper.getNestedScrollAxes();
     }
 
     @Override
-    public void onStopNestedScroll(@NonNull View target) {
-        nestedScrollingParentHelper.onStopNestedScroll(target);
+    public void onStopNestedScroll(@NonNull View target, int type) {
+        nestedScrollingParentHelper.onStopNestedScroll(target, type);
+        if (type != ViewCompat.TYPE_TOUCH) {
+            return;
+        }
+        boolean dragged = didDragInNestedScroll;
+        didDragInNestedScroll = false;
+        nestedTargetTopOverscrollOwner = false;
+        activeNestedTargetRef = null;
         if (!draggable || gestureInterrupted || status == SETTLING || contentView == null) return;
         View child = contentView;
 
-        if (child.getTop() == expandedOffset) {
-            setStatusInternal(EXPANDED);
+        if (!isDescendant(target)) {
             return;
         }
 
-        if (nestedScrollingChildRef == null || target != nestedScrollingChildRef.get()) {
+        if (child.getTop() == expandedOffset) {
+            if (dragged) {
+                setStatusInternal(EXPANDED);
+            }
+            return;
+        }
+
+        if (!dragged && child.getTop() == collapsedOffset) {
             return;
         }
 
@@ -578,18 +970,67 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
     }
 
     @Override
+    public void onStopNestedScroll(@NonNull View target) {
+        onStopNestedScroll(target, ViewCompat.TYPE_TOUCH);
+    }
+
+    @Override
+    public void onNestedScroll(
+        @NonNull View target,
+        int dxConsumed,
+        int dyConsumed,
+        int dxUnconsumed,
+        int dyUnconsumed,
+        int type,
+        @NonNull int[] consumed
+    ) {
+        if (type != ViewCompat.TYPE_TOUCH || dyUnconsumed >= 0) {
+            return;
+        }
+        if (nestedTargetTopOverscrollOwner || !draggable || gestureInterrupted || status == SETTLING || contentView == null) {
+            return;
+        }
+        if (!isDescendant(target)) {
+            return;
+        }
+        int currentTop = contentView.getTop();
+        if (currentTop >= collapsedOffset) {
+            return;
+        }
+        int newTop = Math.min(collapsedOffset, currentTop - dyUnconsumed);
+        int consumeY = currentTop - newTop;
+        if (consumeY != 0) {
+            consumed[1] += consumeY;
+            ViewCompat.offsetTopAndBottom(contentView, -consumeY);
+            didDragInNestedScroll = true;
+            setStatusInternal(newTop >= collapsedOffset ? COLLAPSED : DRAGGING);
+            dispatchOnSlide(contentView.getTop());
+            lastNestedScrollDy = dyUnconsumed;
+        }
+    }
+
+    @Override
+    public void onNestedScroll(
+        @NonNull View target,
+        int dxConsumed,
+        int dyConsumed,
+        int dxUnconsumed,
+        int dyUnconsumed,
+        int type
+    ) {
+        int[] fallbackConsumed = new int[2];
+        onNestedScroll(target, dxConsumed, dyConsumed, dxUnconsumed, dyUnconsumed, type, fallbackConsumed);
+    }
+
+    @Override
     public void onNestedScroll(@NonNull View target, int dxConsumed, int dyConsumed, int dxUnconsumed, int dyUnconsumed) {
-        // Overridden to prevent the default consumption of the entire scroll distance.
+        onNestedScroll(target, dxConsumed, dyConsumed, dxUnconsumed, dyUnconsumed, ViewCompat.TYPE_TOUCH);
     }
 
     @Override
     public boolean onNestedPreFling(@NonNull View target, float velocityX, float velocityY) {
         if (!draggable || gestureInterrupted || status == SETTLING) return false;
-        if (nestedScrollingChildRef != null) {
-            return target == nestedScrollingChildRef.get() && (status != EXPANDED);
-        } else {
-            return false;
-        }
+        return contentView != null && isDescendant(target) && contentView.getTop() > expandedOffset && status != EXPANDED;
     }
 
     @Override
@@ -643,8 +1084,7 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
             }
             if (status == EXPANDED && activePointerId == pointerId) {
                 View scroll = nestedScrollingChildRef != null ? nestedScrollingChildRef.get() : null;
-                if (scroll != null && scroll.canScrollVertically(-1)) {
-                    // Let the content scroll up
+                if (scroll != null && ScrollCoordination.canScrollVertically(scroll, -1)) {
                     return false;
                 }
             }
@@ -707,11 +1147,16 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
     };
 
     void dispatchOnSlide(int top) {
+        boolean shouldSync = status != SETTLING && status != DRAGGING && !keyboardTransitioning;
+        dispatchOnSlide(top, shouldSync, false);
+    }
+
+    void dispatchOnSlide(int top, boolean syncFabric, boolean forceSync) {
         lastTop = top;
         if (contentView != null) {
-            if (contentView instanceof BottomSheetContentView && layoutContentTop >= 0) {
+            if (syncFabric && contentView instanceof BottomSheetContentView && layoutContentTop >= 0) {
                 int offsetY = top - layoutContentTop;
-                ((BottomSheetContentView) contentView).updateContentOffset(offsetY);
+                ((BottomSheetContentView) contentView).updateContentOffset(offsetY, forceSync);
             }
             sentEvent(new OnSlideEvent(UIManagerHelper.getSurfaceId(reactContext), getId(), top, expandedOffset, collapsedOffset));
         }
@@ -732,24 +1177,30 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
     }
 
     void startSettlingAnimation(View child, BottomSheetStatus status, int top, boolean settleFromViewDragHelper) {
-        settleTarget = status;
-        cancelSettle();
-        boolean startedSettling =
-            viewDragHelper != null
-                && (settleFromViewDragHelper
-                ? viewDragHelper.settleCapturedViewAt(child.getLeft(), top)
-                : viewDragHelper.smoothSlideViewTo(child, child.getLeft(), top));
-        if (startedSettling) {
-            setStatusInternal(SETTLING);
-            // STATE_SETTLING won't animate the material shape, so do that here with the target status.
-            // updateDrawableForTargetState(status);
-            settleRunnable = new SettleRunnable(child, status);
-            settleRunnable.isPosted = true;
-            ViewCompat.postOnAnimation(child, settleRunnable);
-        } else {
-            dispatchOnSlide(child.getTop());
-            setStatusInternal(status);
-        }
+        motionController.startSettling(
+            child,
+            viewDragHelper,
+            status,
+            top,
+            settleFromViewDragHelper,
+            new BottomSheetMotionController.Listener() {
+                @Override
+                public void onSettleStarted(@NonNull BottomSheetStatus targetStatus) {
+                    setStatusInternal(SETTLING);
+                }
+
+                @Override
+                public void onSettledImmediately(@NonNull View settledChild, @NonNull BottomSheetStatus targetStatus) {
+                    dispatchOnSlide(settledChild.getTop(), true, true);
+                    setStatusInternal(targetStatus);
+                }
+
+                @Override
+                public void onSettleCompleted(@NonNull BottomSheetStatus targetStatus) {
+                    setStatusInternal(targetStatus);
+                }
+            }
+        );
     }
 
     void setStatusInternal(BottomSheetStatus status) {
@@ -765,32 +1216,17 @@ public class BottomSheet extends ReactViewGroup implements NestedScrollingParent
 
         if (status == COLLAPSED || status == EXPANDED || status == HIDDEN) {
             pendingCommand = false;
-            sentEvent(new OnStateChangedEvent(UIManagerHelper.getSurfaceId(reactContext), getId(), status.name().toLowerCase(), requestId, eventSource));
-        }
-    }
-
-    private class SettleRunnable implements Runnable {
-
-        private final View view;
-
-        private boolean isPosted;
-
-        BottomSheetStatus targetStatus;
-
-        SettleRunnable(View view, BottomSheetStatus targetStatus) {
-            this.view = view;
-            this.targetStatus = targetStatus;
-        }
-
-        @Override
-        public void run() {
-            if (settleRunnable != this || !isPosted) return;
-            if (viewDragHelper != null && viewDragHelper.continueSettling(true)) {
-                ViewCompat.postOnAnimation(view, this);
-            } else {
-                this.isPosted = false;
-                setStatusInternal(targetStatus);
+            if (contentView != null) {
+                dispatchOnSlide(contentView.getTop(), true, true);
             }
+            if (status == EXPANDED && liftOnKeyboard && keyboardInsetPx > 0) {
+                updateKeyboardOverlapForExpandedState(keyboardTransitioning);
+            } else if (status == EXPANDED && !liftOnKeyboard && isAttachedToWindow()) {
+                ViewCompat.requestApplyInsets(this);
+            } else if (status == HIDDEN) {
+                keyboardInsetManager.reset(true);
+            }
+            sentEvent(new OnStateChangedEvent(UIManagerHelper.getSurfaceId(reactContext), getId(), status.name().toLowerCase(), requestId, eventSource));
         }
     }
 

@@ -65,6 +65,8 @@ const App = () => {
 
 `extraHeight` 应覆盖输入框底边到面板底边的完整距离，再加键盘上方留白；提示、按钮、间距和已布局的安全区都需算在内。示例使用 `onLayout` 测量输入框之后的操作区，移除了原有 `minHeight: 600` 和固定 80pt 偏移。
 
+也可以使用原生键盘协同模式：给 `BottomSheet` 设置 `keyboardBehavior="lift"`（默认 `'none'` 保持存量行为兼容）。开启后，外层 `KeyboardInsetsView` 通过 `SDCXKeyboardCoordination` 将键盘高度直接委派给 `BottomSheet` 合入底部可用区（不重复施加自身 `translationY`），无需手算 `extraHeight`，并在弹层高度超出剩余可视区时自动调用 `SDCXScrollCoordination` 滚动暴露焦点输入框；同时默认 `'none'` 模式也会通过 `settledVerticalOffsetDelta` 自动补偿弹层展开动画期间 `autoFocus` 的终态偏移。
+
 演示入口：**BottomSheet / Keyboard Insets → BottomSheet + KeyboardInsetsView**，代码见 [TextInputBottomSheet](../../demo/bottom-sheet/TextInputBottomSheet/index.tsx)。完整接法及限制见 [KeyboardInsetsView 嵌套规则](../keyboard-insets/README.md#与-bottomsheet-组合)。人工核对键盘弹出后的输入与按钮点击、关闭/保存、收键盘后的面板恢复；自动检查只验证组件层级与参数。
 
 ## 横向轮播与弹层拖动

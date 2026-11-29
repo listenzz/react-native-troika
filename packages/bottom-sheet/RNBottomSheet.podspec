@@ -18,5 +18,6 @@ Pod::Spec.new do |s|
     "HEADER_SEARCH_PATHS" => "\"$(PODS_TARGET_SRCROOT)/common/cpp\""
   }
 
+  s.dependency "SDCXCoordination"
   install_modules_dependencies(s)
 end

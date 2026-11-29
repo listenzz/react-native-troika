@@ -1,6 +1,7 @@
 #import "RNKeyboardInsetsView.h"
 #import "RNKeyboardAutoHandler.h"
 #import "RNKeyboardManualHandler.h"
+#import <SDCXCoordination/SDCXKeyboardCoordination.h>
 #import "RNKeyboardStatusChangedEvent.h"
 #import "RNKeyboardPositionChangedEvent.h"
 
@@ -54,6 +55,8 @@ using namespace facebook::react;
     RNKeyboardManualHandler *_manualHandler;
 
     std::shared_ptr<const KeyboardInsetsViewShadowNode::ConcreteState> _state;
+    CGFloat _lastSyncedTranslationY;
+    BOOL _ignoringInteractivePopHide;
 }
 
 // Needed because of this: https://github.com/facebook/react-native/pull/37274
@@ -73,12 +76,17 @@ using namespace facebook::react;
 	if (self = [super initWithFrame:frame]) {
 		static const auto defaultProps = std::make_shared<const KeyboardInsetsViewProps>();
 		_props = defaultProps;
+		_lastSyncedTranslationY = NAN;
 	}
 	return self;
 }
 
 - (void)updateState:(const facebook::react::State::Shared &)state oldState:(const facebook::react::State::Shared &)oldState {
+	BOOL firstAttach = (_state == nullptr);
 	_state = std::static_pointer_cast<const KeyboardInsetsViewShadowNode::ConcreteState>(state);
+	if (firstAttach) {
+		_lastSyncedTranslationY = NAN;
+	}
 }
 
 - (void)updateProps:(const facebook::react::Props::Shared &)props oldProps:(const facebook::react::Props::Shared &)oldProps {
@@ -86,6 +94,7 @@ using namespace facebook::react;
 	const auto &newViewProps = static_cast<const KeyboardInsetsViewProps &>(*props);
 	const bool trackingChanged = newViewProps.mode != oldViewProps.mode ||
 		newViewProps.explicitly != oldViewProps.explicitly;
+	const bool extraHeightChanged = newViewProps.extraHeight != oldViewProps.extraHeight;
 
 	// `mode`
 	if (newViewProps.mode != oldViewProps.mode) {
@@ -107,12 +116,31 @@ using namespace facebook::react;
 	if (trackingChanged) {
 		[self updateKeyboardPositionTracker];
 	}
+
+	if (extraHeightChanged && [self isAutoMode] && self.window != nil && _keyboardHeight > 0.0 && [[self autoHandler] isKeyboardShown]) {
+		UIView *focusView = _focusView;
+		if (focusView == nil || focusView.window == nil) {
+			focusView = [RNKeyboardInsetsView findFocusView:self];
+		}
+		if ([self shouldHandleKeyboardTransition:focusView]) {
+			_focusView = focusView;
+			[[self autoHandler] reapplyKeyboardAvoidanceForFocusView:focusView keyboardHeight:_keyboardHeight];
+		}
+	}
 }
 
 - (void)updateTranslationY:(CGFloat)translationY {
+	[self updateTranslationY:translationY force:NO];
+}
+
+- (void)updateTranslationY:(CGFloat)translationY force:(BOOL)force {
 	if (!_state) {
 		return;
 	}
+	if (!force && !isnan(_lastSyncedTranslationY) && fabs(_lastSyncedTranslationY - translationY) < 0.1) {
+		return;
+	}
+	_lastSyncedTranslationY = translationY;
 	_state->updateState(
 		[translationY](const KeyboardInsetsViewShadowNode::ConcreteState::Data &oldData) -> KeyboardInsetsViewShadowNode::ConcreteState::SharedData {
 			auto newData = oldData;
@@ -158,10 +186,12 @@ using namespace facebook::react;
 - (void)willMoveToWindow:(UIWindow *)newWindow {
     [super willMoveToWindow:newWindow];
     if (self.window && self.window != newWindow) {
+        _ignoringInteractivePopHide = NO;
         [[NSNotificationCenter defaultCenter] removeObserver:self name:UIKeyboardWillShowNotification object:nil];
         [[NSNotificationCenter defaultCenter] removeObserver:self name:UIKeyboardDidShowNotification object:nil];
         [[NSNotificationCenter defaultCenter] removeObserver:self name:UIKeyboardWillHideNotification object:nil];
         [[NSNotificationCenter defaultCenter] removeObserver:self name:UIKeyboardDidHideNotification object:nil];
+        [[NSNotificationCenter defaultCenter] removeObserver:self name:SDCXKeyboardCoordinationDidChangeNotification object:nil];
         [self stopWatchKeyboardTransition];
         [self removeKeyboardPositionTracker];
     }
@@ -190,10 +220,38 @@ using namespace facebook::react;
                                                      selector:@selector(keyboardDidHide:)
                                                          name:UIKeyboardDidHideNotification
                                                        object:nil];
+
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                     selector:@selector(keyboardCoordinationDidChange:)
+                                                         name:SDCXKeyboardCoordinationDidChangeNotification
+                                                       object:nil];
     }
 }
 
+- (void)keyboardCoordinationDidChange:(NSNotification *)notification {
+    if (![self isAutoMode] || self.window == nil || _keyboardHeight <= 0.0) {
+        return;
+    }
+    if (![[self autoHandler] isKeyboardShown]) {
+        return;
+    }
+    UIView *changedHost = notification.object;
+    if (![changedHost isKindOfClass:[UIView class]] || ![changedHost isDescendantOfView:self]) {
+        return;
+    }
+    UIView *focusView = _focusView;
+    if (focusView == nil || focusView.window == nil) {
+        focusView = [RNKeyboardInsetsView findFocusView:self];
+    }
+    if (![self shouldHandleKeyboardTransition:focusView]) {
+        return;
+    }
+    _focusView = focusView;
+    [[self autoHandler] reapplyKeyboardAvoidanceForFocusView:focusView keyboardHeight:_keyboardHeight];
+}
+
 - (void)keyboardWillShow:(NSNotification *)notification {
+    _ignoringInteractivePopHide = NO;
     UIView *focusView = [RNKeyboardInsetsView findFocusView:self];
 
     if (![self shouldHandleKeyboardTransition:focusView]) {
@@ -242,16 +300,27 @@ using namespace facebook::react;
 }
 
 - (void)keyboardWillHide:(NSNotification *)notification {
-    if (![self shouldHandleKeyboardTransition:_focusView]) {
+    BOOL handleActiveAvoidance = [self isAutoMode] && [[self autoHandler] hasActiveKeyboardAvoidance];
+    if (![self shouldHandleKeyboardTransition:_focusView] && !handleActiveAvoidance) {
         return;
     }
 
     UIViewController *vc = [self reactViewController];
-    if (vc.navigationController.transitionCoordinator) {
-        // 防止回弹时键盘闪烁
-        [_focusView reactBlur];
+    id<UIViewControllerTransitionCoordinator> transitionCoordinator = vc.navigationController.transitionCoordinator;
+    if (transitionCoordinator) {
+        UIViewController *fromVC = [transitionCoordinator viewControllerForKey:UITransitionContextFromViewControllerKey];
+        BOOL isInteractivePop = (transitionCoordinator.initiallyInteractive || transitionCoordinator.isInteractive) &&
+            fromVC != nil &&
+            ![vc.navigationController.viewControllers containsObject:fromVC];
+        if (isInteractivePop) {
+            _ignoringInteractivePopHide = YES;
+        } else {
+            // 防止回弹时键盘闪烁
+            [_focusView reactBlur];
+        }
         return;
     }
+    _ignoringInteractivePopHide = NO;
 
     if ([self isAutoMode]) {
         [[self autoHandler] keyboardWillHide:_focusView keyboardHeight:_keyboardHeight];
@@ -265,10 +334,26 @@ using namespace facebook::react;
 
 
 - (void)keyboardDidHide:(NSNotification *)notification {
+    if (_ignoringInteractivePopHide) {
+        _ignoringInteractivePopHide = NO;
+        UIWindow *window = self.window;
+        if (window) {
+            CGRect endFrame = [[notification.userInfo objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue];
+            if (!CGRectIsEmpty(endFrame)) {
+                CGRect endFrameInWindow = [window convertRect:endFrame fromWindow:nil];
+                CGRect intersection = CGRectIntersection(endFrameInWindow, window.bounds);
+                if (!CGRectIsNull(intersection) && intersection.size.height > 1.0) {
+                    return;
+                }
+            }
+        }
+    }
+
     UIView *focusView = _focusView;
     _focusView = nil;
 
-    if (![self shouldHandleKeyboardTransition:focusView]) {
+    BOOL handleActiveAvoidance = [self isAutoMode] && [[self autoHandler] hasActiveKeyboardAvoidance];
+    if (![self shouldHandleKeyboardTransition:focusView] && !handleActiveAvoidance) {
         return;
     }
 

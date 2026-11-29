@@ -3,9 +3,14 @@ import { NativeSyntheticEvent, StyleSheet, ViewProps } from 'react-native';
 import splitLayoutProps from './splitLayoutProps';
 import BottomSheetNativeComponent from './BottomSheetNativeComponent';
 import BottomSheetContentViewNativeComponent from './BottomSheetContentViewNativeComponent';
-import type { OnStateChangedEventPayload, OnSlideEventPayload } from './BottomSheetNativeComponent';
+import type {
+	BottomSheetKeyboardBehavior,
+	OnStateChangedEventPayload,
+	OnSlideEventPayload,
+} from './BottomSheetNativeComponent';
 
 export type BottomSheetState = 'collapsed' | 'expanded' | 'hidden';
+export type { BottomSheetKeyboardBehavior };
 export type BottomSheetOnSlideEvent = NativeSyntheticEvent<OnSlideEventPayload>;
 export type BottomSheetOnStateChangedEvent = NativeSyntheticEvent<OnStateChangedEventPayload>;
 
@@ -17,6 +22,7 @@ interface BottomSheetProps extends ViewProps {
 	state?: BottomSheetState;
 	/** Optional identity for a physical request; echoed by terminal events. */
 	requestId?: number;
+	keyboardBehavior?: BottomSheetKeyboardBehavior;
 	fitToContents?: boolean;
 	contentContainerStyle?: ViewProps['style'];
 }
@@ -29,6 +35,7 @@ function BottomSheet(props: BottomSheetProps) {
 		peekHeight = 200,
 		draggable = true,
 		state = 'collapsed',
+		keyboardBehavior = 'none',
 		fitToContents,
 		...rest
 	} = props;
@@ -39,6 +46,7 @@ function BottomSheet(props: BottomSheetProps) {
 			peekHeight={peekHeight}
 			draggable={draggable}
 			status={state}
+			keyboardBehavior={keyboardBehavior}
 			{...rest}
 		>
 			<BottomSheetContentViewNativeComponent

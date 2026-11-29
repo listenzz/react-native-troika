@@ -43,4 +43,5 @@ repositories {
 
 dependencies {
 	implementation 'com.facebook.react:react-native:+'
+	implementation project(':sdcx_coordination')
 }
