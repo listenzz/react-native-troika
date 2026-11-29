@@ -1,7 +1,7 @@
 {
 	"name": "@sdcx/nested-scroll",
 	"description": "A react-native NestedScrollView component.",
-	"version": "1.0.11",
+	"version": "1.1.0",
 	"main": "./dist/index",
 	"module": "./dist/index",
 	"types": "./dist/index.d.ts",

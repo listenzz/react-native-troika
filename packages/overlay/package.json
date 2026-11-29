@@ -1,7 +1,7 @@
 {
 	"name": "@sdcx/overlay",
 	"description": "A react-native Overlay component.",
-	"version": "1.0.6",
+	"version": "2.0.0",
 	"main": "./dist/index",
 	"module": "./dist/index",
 	"types": "./dist/index.d.ts",
