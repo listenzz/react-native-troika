@@ -79,6 +79,10 @@
     return [[UISceneConfiguration alloc] initWithName:@"Default Configuration" sessionRole:connectingSceneSession.role];
 }
 
+- (UIInterfaceOrientationMask)application:(UIApplication *)application supportedInterfaceOrientationsForWindow:(UIWindow *)window {
+    return [[HBDOrientationCoordinator shared] supportedInterfaceOrientationsForWindow:window];
+}
+
 - (void)reactModuleRegisterDidCompleted:(HBDReactBridgeManager *)manager {
 
 }

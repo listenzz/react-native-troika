@@ -3,7 +3,7 @@ PODS:
   - hermes-engine (0.16.0):
     - hermes-engine/Pre-built (= 0.16.0)
   - hermes-engine/Pre-built (0.16.0)
-  - HybridNavigation (4.1.0):
+  - HybridNavigation (5.0.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2720,7 +2720,7 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   FBLazyVector: 24e62c765683b8d89006a88a2c8f5cf019f0074d
   hermes-engine: d04635e9da6355c677fc05e568043e11fe73470c
-  HybridNavigation: e6ac6796d0cd2255ed5a7f27a48592170d334d08
+  HybridNavigation: 9b25af13432fb877a0a7bcc460e843fdbe42853b
   libwebp: 02b23773aedb6ff1fd38cec7a77b81414c6842a8
   lottie-ios: a881093fab623c467d3bce374367755c272bdd59
   lottie-react-native: c8ceeb5ec7d99f3833551248b58f6ffa919e4d54
@@ -2823,4 +2823,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: 8183cd6731e84fb34731de1b09ad4595437e0d54
 
-COCOAPODS: 1.15.2
+COCOAPODS: 1.16.2

@@ -67,7 +67,7 @@
 		"@sdcx/pull-to-refresh": "*",
 		"@sdcx/wheel-picker": "*",
 		"@shopify/flash-list": "^2.2.0",
-		"hybrid-navigation": "4.1.0",
+		"hybrid-navigation": "5.0.0",
 		"lottie-react-native": "^7.3.4",
 		"qs": "^6.16.1",
 		"react": "19.2.3",
