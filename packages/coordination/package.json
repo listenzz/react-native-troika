@@ -1,0 +1,41 @@
+{
+	"name": "@sdcx/coordination",
+	"description": "Shared native scroll and keyboard coordination contracts and stateless primitives for @sdcx packages.",
+	"version": "1.0.0",
+	"main": "./dist/index",
+	"module": "./dist/index",
+	"types": "./dist/index.d.ts",
+	"react-native": "src/index",
+	"source": "src/index",
+	"nativePackage": true,
+	"files": [
+		"src",
+		"dist",
+		"ios",
+		"android",
+		"SDCXCoordination.podspec",
+		"react-native.config.js",
+		"LICENSE",
+		"README.md",
+		"!android/build",
+		"!ios/build"
+	],
+	"repository": "https://github.com/listenzz/react-native-troika",
+	"homepage": "https://github.com/listenzz/react-native-troika/tree/master/packages/coordination/README.md",
+	"author": "sdcx",
+	"license": "MIT",
+	"keywords": [
+		"react-native",
+		"coordination",
+		"scroll",
+		"keyboard"
+	],
+	"scripts": {
+		"build": "rm -rf ./dist && tsc -p tsconfig.json",
+		"prepare": "npm run build",
+		"tsc": "tsc"
+	},
+	"peerDependencies": {
+		"react-native": ">=0.70"
+	}
+}

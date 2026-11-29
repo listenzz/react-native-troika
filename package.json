@@ -58,6 +58,7 @@
 		"@react-native-community/hooks": "^3.0.0",
 		"@sdcx/activity-indicator": "*",
 		"@sdcx/bottom-sheet": "*",
+		"@sdcx/coordination": "*",
 		"@sdcx/image-crop": "*",
 		"@sdcx/keyboard-insets": "*",
 		"@sdcx/nested-scroll": "*",
