@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { demoTheme, demoTint } from './DemoKit';
+import { demoTheme } from './demoTheme';
 
 export function ScrollViewPage() {
 	const [on, setOn] = useState(true);
@@ -21,8 +21,8 @@ export function ScrollViewPage() {
 				<Switch
 					value={on}
 					onValueChange={setOn}
-					trackColor={{ false: demoTheme.colors.line, true: demoTint(demoTheme.colors.indigo, '40') }}
-					thumbColor={on ? demoTheme.colors.indigo : '#FFFFFF'}
+					trackColor={{ false: demoTheme.colors.line, true: demoTheme.colors.accent }}
+					thumbColor="#FFFFFF"
 				/>
 			</View>
 
@@ -121,33 +121,33 @@ const styles = StyleSheet.create({
 		marginTop: 2,
 	},
 	tag: {
-		paddingHorizontal: 10,
+		paddingHorizontal: 9,
 		paddingVertical: 4,
 		borderRadius: 999,
-		backgroundColor: demoTint(demoTheme.colors.indigo, '12'),
+		backgroundColor: demoTheme.colors.surfaceMuted,
 	},
 	tagText: {
-		color: demoTheme.colors.indigo,
+		color: demoTheme.colors.muted,
 		fontSize: 11,
-		fontWeight: '700',
+		fontWeight: '600',
 	},
 	title: {
 		color: demoTheme.colors.text,
-		fontWeight: '800',
-		fontSize: 22,
-		lineHeight: 30,
+		fontWeight: '700',
+		fontSize: 21,
+		lineHeight: 28,
 		letterSpacing: -0.3,
 		marginBottom: 14,
 	},
 	image: {
 		width: '100%',
 		height: 190,
-		borderRadius: 14,
+		borderRadius: 12,
 		resizeMode: 'cover',
 		marginBottom: 14,
 	},
 	paragraph: {
-		color: '#334155',
+		color: demoTheme.colors.textSecondary,
 		fontSize: 15,
 		lineHeight: 23,
 		marginBottom: 12,

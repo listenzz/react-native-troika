@@ -1,4 +1,5 @@
 import BottomSheet, {
+	BottomSheetKeyboardBehavior,
 	BottomSheetOnSlideEvent,
 	BottomSheetOnStateChangedEvent,
 	BottomSheetState,
@@ -28,6 +29,7 @@ interface BottomModalProps {
 	background?: React.ReactNode;
 	visible: boolean;
 	draggable?: boolean;
+	keyboardBehavior?: BottomSheetKeyboardBehavior;
 	onClose?: () => void;
 	onOutsidePress?: () => void;
 }
@@ -38,6 +40,7 @@ export function BottomModal(props: PropsWithChildren<BottomModalProps>) {
 	const {
 		visible = true,
 		draggable = false,
+		keyboardBehavior = 'none',
 		fitToContents = false,
 		animateContentHeight = false,
 		footer,
@@ -87,9 +90,13 @@ export function BottomModal(props: PropsWithChildren<BottomModalProps>) {
 	const handler = useRef<NativeEventSubscription>(undefined);
 
 	useEffect(() => {
+		if (!visible) {
+			return;
+		}
 		handler.current = BackHandler.addEventListener('hardwareBackPress', () => {
 			console.info('BottomModal BackHandler');
 			heightPhase.value = 'paused';
+			Keyboard.dismiss();
 			setBottomSheetState('collapsed');
 			return true;
 		});
@@ -101,7 +108,7 @@ export function BottomModal(props: PropsWithChildren<BottomModalProps>) {
 				console.info('BottomModal BackHandler removed');
 			}
 		};
-	}, [heightPhase]);
+	}, [visible, heightPhase]);
 
 	const onOutsidePress = () => {
 		close();
@@ -171,6 +178,7 @@ export function BottomModal(props: PropsWithChildren<BottomModalProps>) {
 				fitToContents={fitToContents}
 				peekHeight={0}
 				draggable={draggable}
+				keyboardBehavior={keyboardBehavior}
 				state={bottomSheetState}
 				onStateChanged={onStateChanged}
 				onSlide={onSlide}

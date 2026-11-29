@@ -6,11 +6,11 @@ import { PullToRefresh } from '@sdcx/pull-to-refresh';
 import Page from './Page';
 import ExpandingDot from './ExpandingDot';
 import usePagerView from './usePagerView';
-import { DemoSafeAreaView } from '../../components/DemoKit';
+import { DemoSafeAreaView, DemoTopBar, demoTheme } from '../../components/DemoKit';
 
 const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
 
-const data = ['1', '2', '3', '4'];
+const data = ['01', '02', '03', '04'];
 
 function PullRefreshWithoutScrollView() {
 	const [refreshing, setRefreshing] = useState(false);
@@ -25,6 +25,7 @@ function PullRefreshWithoutScrollView() {
 
 	return (
 		<DemoSafeAreaView>
+			<DemoTopBar title="无滚动视图刷新" subtitle="PullRefresh + PagerView" />
 			<PullToRefresh
 				style={styles.pull}
 				onRefresh={onRefresh}
@@ -38,14 +39,16 @@ function PullRefreshWithoutScrollView() {
 						onPageScroll={onPageScroll}
 					>
 						{data.map(d => (
-							<Page key={d} />
+							<Page key={d} indexLabel={d} />
 						))}
 					</AnimatedPagerView>
 					<ExpandingDot
 						data={data}
-						expandingDotWidth={12}
+						expandingDotWidth={16}
 						scrollX={scrollX}
-						inActiveDotOpacity={0.5}
+						activeDotColor={demoTheme.colors.accent}
+						inActiveDotColor={demoTheme.colors.subtle}
+						inActiveDotOpacity={0.4}
 						containerStyle={styles.dots}
 					/>
 				</Scrollable>
@@ -85,7 +88,7 @@ const styles = StyleSheet.create({
 	},
 	pull: {
 		flex: 1,
-		backgroundColor: '#F0F0F0',
+		backgroundColor: demoTheme.colors.background,
 	},
 	content: {
 		flex: 1,

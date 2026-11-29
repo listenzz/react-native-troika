@@ -5,7 +5,7 @@ import Animated, {
     useAnimatedStyle,
     type SharedValue,
 } from 'react-native-reanimated';
-import { demoTheme } from '../DemoKit';
+import { demoTheme } from '../demoTheme';
 
 interface PageIndicatorProps {
     labels: readonly string[];
@@ -27,7 +27,7 @@ export default function PageIndicator({
     index,
     progress,
     onChange,
-    activeColor = demoTheme.colors.indigo,
+    activeColor = demoTheme.colors.accent,
     inactiveColor = demoTheme.colors.line,
     style,
     testID,

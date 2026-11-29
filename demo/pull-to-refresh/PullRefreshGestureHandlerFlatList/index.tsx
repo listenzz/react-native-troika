@@ -3,7 +3,7 @@ import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView, FlatList } from 'react-native-gesture-handler';
 import { RefreshControl } from '@sdcx/pull-to-refresh';
-import { DemoSafeAreaView, DemoTopBar, demoTheme, demoTint } from '../../components/DemoKit';
+import { DemoSafeAreaView, DemoTopBar, demoTheme } from '../../components/DemoKit';
 
 const FLATLIST_DATA = Array(40)
 	.fill('')
@@ -131,34 +131,33 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 	},
 	card: {
-		minHeight: 66,
+		minHeight: 62,
 		flexDirection: 'row',
 		alignItems: 'center',
 		backgroundColor: demoTheme.colors.surface,
-		borderRadius: 16,
+		borderRadius: 14,
 		borderWidth: StyleSheet.hairlineWidth,
-		borderColor: demoTheme.colors.lineSoft,
+		borderColor: demoTheme.colors.line,
 		paddingHorizontal: 14,
-		paddingVertical: 12,
-		marginBottom: 10,
+		paddingVertical: 11,
+		marginBottom: 8,
 	},
 	cardPressed: {
-		opacity: 0.85,
-		transform: [{ scale: 0.99 }],
+		backgroundColor: demoTheme.colors.surfacePressed,
 	},
 	badge: {
-		width: 36,
-		height: 36,
-		borderRadius: 11,
-		backgroundColor: demoTint(demoTheme.colors.indigo, '14'),
+		width: 34,
+		height: 34,
+		borderRadius: 10,
+		backgroundColor: '#F3F2EE',
 		alignItems: 'center',
 		justifyContent: 'center',
 		marginRight: 12,
 	},
 	badgeText: {
-		color: demoTheme.colors.indigo,
-		fontSize: 13,
-		fontWeight: '800',
+		color: demoTheme.colors.muted,
+		fontSize: 12,
+		fontWeight: '600',
 		fontVariant: ['tabular-nums'],
 	},
 	body: {
@@ -169,7 +168,7 @@ const styles = StyleSheet.create({
 		color: demoTheme.colors.text,
 		fontSize: 15,
 		lineHeight: 20,
-		fontWeight: '700',
+		fontWeight: '600',
 	},
 	subtitle: {
 		color: demoTheme.colors.muted,
@@ -187,15 +186,15 @@ const styles = StyleSheet.create({
 		marginLeft: 10,
 	},
 	countPillActive: {
-		backgroundColor: demoTint(demoTheme.colors.indigo, '16'),
+		backgroundColor: demoTheme.colors.accent,
 	},
 	count: {
 		color: demoTheme.colors.subtle,
 		fontSize: 12,
-		fontWeight: '700',
+		fontWeight: '600',
 		fontVariant: ['tabular-nums'],
 	},
 	countActive: {
-		color: demoTheme.colors.indigo,
+		color: '#FFFFFF',
 	},
 });

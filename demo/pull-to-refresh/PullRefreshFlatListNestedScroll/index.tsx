@@ -51,7 +51,7 @@ export function PullRefreshFlatListNestedScroll() {
 			<NestedScrollView style={styles.coordinator}>
 				<NestedScrollViewHeader stickyHeaderBeginIndex={1}>
 					<Image
-						source={require('assets/cover.webp')}
+						source={require('assets/cover.jpg')}
 						style={styles.image}
 						resizeMode="cover"
 					/>

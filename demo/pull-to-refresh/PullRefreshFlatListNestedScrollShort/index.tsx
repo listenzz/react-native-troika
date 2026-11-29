@@ -83,13 +83,13 @@ export function PullRefreshFlatListNestedScrollShort() {
 			<NestedScrollView style={styles.coordinator}>
 				<NestedScrollViewHeader stickyHeaderBeginIndex={1}>
 					<Image
-						source={require('assets/cover.webp')}
+						source={require('assets/cover.jpg')}
 						style={styles.image}
 						resizeMode="cover"
 					/>
 					<View style={styles.stickyBar} collapsable={false}>
 						<Text style={styles.stickyTitle}>吸顶状态栏</Text>
-						<DemoPill label={`当前 ${flatlistData.length} 条`} color={demoTheme.colors.blue} />
+						<DemoPill label={`当前 ${flatlistData.length} 条`} color={demoTheme.colors.text} />
 					</View>
 				</NestedScrollViewHeader>
 				<PullToRefresh

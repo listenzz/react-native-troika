@@ -1,7 +1,7 @@
 import { useLayout } from '@react-native-community/hooks';
 import React from 'react';
 import { ViewStyle, StyleProp, StyleSheet, Text, View, TextInput } from 'react-native';
-import { demoTheme, demoTint } from './DemoKit';
+import { demoTheme } from './demoTheme';
 
 interface CodeInputProps {
 	value: string;
@@ -86,8 +86,8 @@ const styles = StyleSheet.create({
 		borderColor: demoTheme.colors.line,
 	},
 	cellActive: {
-		backgroundColor: demoTint(demoTheme.colors.indigo, '08'),
-		borderColor: demoTheme.colors.indigo,
+		backgroundColor: demoTheme.colors.surface,
+		borderColor: demoTheme.colors.accent,
 	},
 	text: {
 		color: demoTheme.colors.text,

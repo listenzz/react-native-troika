@@ -21,7 +21,6 @@ function WheelPicker() {
 			title="WheelPicker"
 			subtitle="多列省市联动与循环时间滚轮选择器"
 			eyebrow="Picker"
-			accentColor={demoTheme.colors.amber}
 			contentContainerStyle={styles.content}
 		>
 			<DemoPanel style={styles.panel}>
@@ -30,7 +29,7 @@ function WheelPicker() {
 						<Text style={styles.panelTitle}>城市选择</Text>
 						<Text style={styles.panelSub}>省份切换时自动联动城市列表</Text>
 					</View>
-					<DemoPill label={cityLabel} color={demoTheme.colors.amber} />
+					<DemoPill label={cityLabel} color={demoTheme.colors.text} />
 				</View>
 				<View style={styles.pickerFrame}>
 					<CityPicker
@@ -47,7 +46,7 @@ function WheelPicker() {
 						<Text style={styles.panelTitle}>时间选择</Text>
 						<Text style={styles.panelSub}>24 小时制双向无限循环滚轮</Text>
 					</View>
-					<DemoPill label={timeLabel} color={demoTheme.colors.indigo} />
+					<DemoPill label={timeLabel} color={demoTheme.colors.text} />
 				</View>
 				<View style={styles.pickerFrame}>
 					<TimePicker

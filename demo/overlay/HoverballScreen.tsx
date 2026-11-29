@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, Switch } from 'react-native';
 import { withNavigationItem } from 'hybrid-navigation';
 import Hoverball from './Hoverball';
-import { DemoPanel, DemoPill, DemoScreen, demoTheme, demoTint } from '../components/DemoKit';
+import { DemoPanel, DemoPill, DemoScreen, demoTheme } from '../components/DemoKit';
 
 function FloatingBall() {
 	const [enabled, setEnabled] = React.useState(false);
@@ -16,7 +16,6 @@ function FloatingBall() {
 			title="Hoverball"
 			subtitle="可自由拖动、自动贴边吸附的全局悬浮菜单"
 			eyebrow="Overlay"
-			accentColor={demoTheme.colors.violet}
 		>
 			<DemoPanel>
 				<View style={styles.row}>
@@ -25,7 +24,7 @@ function FloatingBall() {
 							<Text style={styles.title}>悬浮入口</Text>
 							<DemoPill
 								label={enabled ? '已开启' : '未开启'}
-								color={enabled ? demoTheme.colors.violet : demoTheme.colors.muted}
+								color={enabled ? demoTheme.colors.green : demoTheme.colors.muted}
 							/>
 						</View>
 						<Text style={styles.caption}>
@@ -37,9 +36,9 @@ function FloatingBall() {
 						onValueChange={setEnabled}
 						trackColor={{
 							false: demoTheme.colors.line,
-							true: demoTint(demoTheme.colors.violet, '40'),
+							true: demoTheme.colors.accent,
 						}}
-						thumbColor={enabled ? demoTheme.colors.violet : '#FFFFFF'}
+						thumbColor="#FFFFFF"
 					/>
 				</View>
 			</DemoPanel>

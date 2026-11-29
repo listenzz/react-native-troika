@@ -5,8 +5,8 @@ import { withNavigationItem } from 'hybrid-navigation';
 import { DemoPanel, DemoPill, DemoScreen, demoTheme, demoTint } from '../components/DemoKit';
 
 const SWATCHES = [
-	demoTheme.colors.indigo,
-	demoTheme.colors.blue,
+	demoTheme.colors.accent,
+	demoTheme.colors.brand,
 	demoTheme.colors.cyan,
 	demoTheme.colors.green,
 	demoTheme.colors.rose,
@@ -16,14 +16,13 @@ const SWATCHES = [
 function ActivityIndicatorScreen() {
 	const [animating, setAnimating] = useState(true);
 	const [size, setSize] = useState<'small' | 'large'>('large');
-	const [color, setColor] = useState(demoTheme.colors.indigo);
+	const [color, setColor] = useState(demoTheme.colors.accent);
 
 	return (
 		<DemoScreen
 			title="Activity Indicator"
 			subtitle="实时调试加载指示器的尺寸、色彩与播放状态"
 			eyebrow="Loading"
-			accentColor={demoTheme.colors.blue}
 		>
 			<DemoPanel>
 				<View style={styles.previewHeader}>
@@ -104,7 +103,7 @@ function ActivityIndicatorScreen() {
 				</DemoPanel>
 				<DemoPanel style={styles.sample}>
 					<View style={styles.sampleStage}>
-						<ActivityIndicator size="small" color={demoTheme.colors.indigo} />
+						<ActivityIndicator size="small" color={demoTheme.colors.brand} />
 					</View>
 					<Text style={styles.label}>Tinted</Text>
 				</DemoPanel>

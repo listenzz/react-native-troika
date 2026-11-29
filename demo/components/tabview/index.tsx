@@ -78,8 +78,8 @@ const styles = StyleSheet.create({
 		shadowOpacity: 0,
 	},
 	indicator: {
-		backgroundColor: demoTheme.colors.indigo,
-		height: 3,
+		backgroundColor: demoTheme.colors.accent,
+		height: 2.5,
 		borderRadius: 1.5,
 	},
 	tabStyle: {

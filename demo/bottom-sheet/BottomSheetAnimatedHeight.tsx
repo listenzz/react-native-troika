@@ -58,8 +58,8 @@ export function BottomSheetAnimatedHeight() {
 					>
 						<DemoButton
 							title="收起"
+							variant="secondary"
 							style={styles.button}
-							accentColor={demoTheme.colors.muted}
 							onPress={() => setVisible(false)}
 						/>
 						<DemoButton

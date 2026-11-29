@@ -4,6 +4,7 @@ import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-nativ
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withNavigationItem } from 'hybrid-navigation';
 
+import { DemoTopBar, demoTheme } from '../../components/DemoKit';
 import Message from './Message';
 import { history } from './Message/data';
 import styles from './styles';
@@ -59,12 +60,17 @@ function KeyboardChat() {
 	return (
 		<SafeAreaProvider style={styles.provider}>
 			<SafeAreaView edges={['top']} />
+			<DemoTopBar title="聊天键盘处理" subtitle="Reanimated" />
 			<RekeyboardInsetsView
 				style={[styles.fill, mainStyle]}
 				onPositionChanged={onPositionChanged}
 				onStatusChanged={onStatusChanged}
 			>
-				<ScrollView showsVerticalScrollIndicator={false} style={styles.inverted}>
+				<ScrollView
+					showsVerticalScrollIndicator={false}
+					style={styles.inverted}
+					contentContainerStyle={styles.chatContent}
+				>
 					<View style={styles.inverted}>
 						{history.map((message, index) => (
 							<Message key={index} {...message} />
@@ -76,6 +82,8 @@ function KeyboardChat() {
 						ref={inputRef}
 						style={styles.input}
 						multiline
+						placeholder="输入消息..."
+						placeholderTextColor={demoTheme.colors.subtle}
 						textAlignVertical="center"
 						onFocus={() => setActivePanel(null)}
 					/>
@@ -93,7 +101,7 @@ function KeyboardChat() {
 					</Pressable>
 				</View>
 			</RekeyboardInsetsView>
-			<SafeAreaView edges={['bottom']} />
+			<SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
 
 			<Reanimated.View
 				style={[styles.absolute, styles.red, emojiStyle]}
@@ -101,7 +109,8 @@ function KeyboardChat() {
 			>
 				<View onLayout={onEmojiLayout}>
 					<View style={styles.emoji}>
-						<Text style={styles.text}>表情包</Text>
+						<Text style={styles.text}>表情面板</Text>
+						<Text style={styles.panelHint}>Reanimated 协同切换</Text>
 					</View>
 					<SafeAreaView edges={['bottom']} />
 				</View>
@@ -112,7 +121,8 @@ function KeyboardChat() {
 			>
 				<View onLayout={onToolboxLayout}>
 					<View style={styles.toolbox}>
-						<Text style={styles.text}>工具箱</Text>
+						<Text style={styles.text}>更多功能</Text>
+						<Text style={styles.panelHint}>相册 · 拍摄 · 文件</Text>
 					</View>
 					<SafeAreaView edges={['bottom']} />
 				</View>

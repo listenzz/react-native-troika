@@ -28,7 +28,6 @@ function ImageCropResultPage({ fileUri, navigator }: Props) {
 			<View style={styles.footer}>
 				<DemoButton
 					title="完成返回"
-					accentColor={demoTheme.colors.rose}
 					onPress={() => navigator.pop()}
 				/>
 			</View>

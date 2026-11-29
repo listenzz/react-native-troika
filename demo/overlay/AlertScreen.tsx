@@ -12,7 +12,6 @@ function AlertScreen() {
 			title="Alert"
 			subtitle="独立于导航栈的原生顶层确认对话框"
 			eyebrow="Overlay"
-			accentColor={demoTheme.colors.rose}
 		>
 			<DemoPanel>
 				<Text style={styles.title}>确认弹窗预览</Text>
@@ -21,7 +20,6 @@ function AlertScreen() {
 				</Text>
 				<DemoButton
 					title="弹出确认对话框"
-					accentColor={demoTheme.colors.rose}
 					style={styles.button}
 					onPress={() => {
 						Alert.alert(
@@ -56,9 +54,7 @@ function AlertScreen() {
 					color={
 						result === '已确认发布'
 							? demoTheme.colors.green
-							: result === '已取消'
-							? demoTheme.colors.muted
-							: demoTheme.colors.rose
+							: demoTheme.colors.muted
 					}
 				/>
 			</DemoPanel>

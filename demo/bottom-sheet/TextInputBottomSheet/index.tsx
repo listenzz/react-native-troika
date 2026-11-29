@@ -3,7 +3,7 @@ import { useNavigator, withNavigationItem } from 'hybrid-navigation';
 import React, { useCallback, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useToast } from 'react-native-toast-hybrid';
+import { useToast } from '../../overlay/Toast';
 import { DemoIcon } from '../../components/DemoIcons';
 import { demoTheme } from '../../components/DemoKit';
 import { BottomModal } from '../BottomModal';
@@ -80,11 +80,12 @@ function TextInputBottomSheet() {
 					<Text style={styles.hint}>输入新名称后点击下方按钮，键盘弹起时整层将自动避让。</Text>
 					<TextInput
 						testID="text-input-bottom-sheet-input"
+						autoFocus
 						textAlignVertical="center"
 						style={styles.input}
 						value={name}
 						onChangeText={onChangeText}
-						placeholder="点击输入名称"
+						placeholder="请输入名称"
 						placeholderTextColor={demoTheme.colors.subtle}
 					/>
 					<View
@@ -172,9 +173,9 @@ const styles = StyleSheet.create({
 	button: {
 		marginTop: 20,
 		marginHorizontal: 20,
-		backgroundColor: demoTheme.colors.indigo,
-		height: 48,
-		borderRadius: 14,
+		backgroundColor: demoTheme.colors.accent,
+		height: 46,
+		borderRadius: 12,
 		alignItems: 'center',
 		justifyContent: 'center',
 	},

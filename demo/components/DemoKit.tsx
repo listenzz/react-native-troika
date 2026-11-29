@@ -1,7 +1,5 @@
 import React, { ReactNode } from 'react';
 import {
-	FlatList,
-	ListRenderItem,
 	Platform,
 	Pressable,
 	ScrollView,
@@ -14,41 +12,9 @@ import {
 import { useNavigator } from 'hybrid-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DemoIcon, DemoIconName } from './DemoIcons';
+import { demoTheme, demoTint } from './demoTheme';
 
-export const demoTheme = {
-	colors: {
-		background: '#F4F5F7',
-		surface: '#FFFFFF',
-		surfaceMuted: '#EEF1F6',
-		text: '#0F172A',
-		muted: '#64748B',
-		subtle: '#94A3B8',
-		line: '#E2E8F0',
-		lineSoft: '#EEF2F6',
-		blue: '#2563EB',
-		cyan: '#0891B2',
-		green: '#059669',
-		amber: '#D97706',
-		rose: '#E11D48',
-		indigo: '#4F46E5',
-		violet: '#7C3AED',
-		orange: '#EA580C',
-	},
-	radii: {
-		sm: 10,
-		md: 14,
-		lg: 18,
-		xl: 22,
-		pill: 999,
-	},
-};
-
-export function demoTint(color: string, alpha: string) {
-	if (color.startsWith('#') && color.length === 7) {
-		return `${color}${alpha}`;
-	}
-	return '#EEF2FF';
-}
+export { demoTheme, demoTint };
 
 export interface DemoItem {
 	title: string;
@@ -58,13 +24,22 @@ export interface DemoItem {
 	icon?: DemoIconName;
 }
 
+export interface DemoSection<T extends DemoItem> {
+	title?: string;
+	meta?: string;
+	data: Array<T>;
+}
+
 interface DemoListProps<T extends DemoItem> {
-	title: string;
+	title?: string;
 	subtitle?: string;
 	eyebrow?: string;
-	data: Array<T>;
+	data?: Array<T>;
+	sections?: Array<DemoSection<T>>;
 	accentColor?: string;
+	headerComponent?: ReactNode;
 	headerMedia?: ReactNode;
+	footerComponent?: ReactNode;
 	contentContainerStyle?: StyleProp<ViewStyle>;
 	showBack?: boolean;
 	sectionLabel?: string;
@@ -126,18 +101,14 @@ export function DemoBackButton({ dark = false }: { dark?: boolean }) {
 			accessibilityRole="button"
 			accessibilityLabel="返回上一页"
 			onPress={handlePress}
-			hitSlop={8}
-			style={({ pressed }) => [
-				styles.backButton,
-				dark && styles.backButtonDark,
-				pressed && styles.pressed,
-			]}
+			hitSlop={10}
+			style={({ pressed }) => [styles.backButton, pressed && styles.pressedSoft]}
 		>
 			<DemoIcon
 				name="chevron-left"
-				size={18}
+				size={20}
 				color={dark ? '#FFFFFF' : demoTheme.colors.text}
-				strokeWidth={2.2}
+				strokeWidth={2}
 			/>
 			<Text style={[styles.backText, dark && styles.backTextDark]}>返回</Text>
 		</Pressable>
@@ -181,20 +152,20 @@ export function DemoTopBar({
 
 export function DemoPill({
 	label,
-	color = demoTheme.colors.indigo,
+	color = demoTheme.colors.text,
 	style,
 }: {
 	label: string;
 	color?: string;
 	style?: StyleProp<ViewStyle>;
 }) {
+	const isNeutral = color === demoTheme.colors.text || color === demoTheme.colors.muted;
 	return (
 		<View
 			style={[
 				styles.pill,
 				{
-					backgroundColor: demoTint(color, '14'),
-					borderColor: demoTint(color, '24'),
+					backgroundColor: isNeutral ? demoTheme.colors.surfaceMuted : demoTint(color, '12'),
 				},
 				style,
 			]}
@@ -228,8 +199,11 @@ export function DemoList<T extends DemoItem>({
 	subtitle,
 	eyebrow,
 	data,
-	accentColor = demoTheme.colors.indigo,
+	sections,
+	accentColor = demoTheme.colors.accent,
+	headerComponent,
 	headerMedia,
+	footerComponent,
 	contentContainerStyle,
 	showBack = true,
 	sectionLabel,
@@ -237,51 +211,82 @@ export function DemoList<T extends DemoItem>({
 	keyExtractor,
 }: DemoListProps<T>) {
 	const insets = useSafeAreaInsets();
-	const renderItem: ListRenderItem<T> = ({ item, index }) => (
-		<DemoListCard
-			item={item}
-			index={index}
-			accentColor={item.accentColor ?? accentColor}
-			onPress={() => onItemPress(item)}
-		/>
-	);
+	const resolvedSections: Array<DemoSection<T>> =
+		sections ??
+		(data
+			? [
+					{
+						title: sectionLabel,
+						meta: sectionLabel ? `${data.length}` : undefined,
+						data,
+					},
+			  ]
+			: []);
+
+	let runningIndex = 0;
 
 	return (
-		<FlatList
+		<ScrollView
 			style={styles.screen}
 			contentContainerStyle={[
 				styles.listContent,
 				contentContainerStyle,
 				{
-					paddingTop: insets.top + (showBack ? 10 : 18),
+					paddingTop: insets.top + (showBack ? 6 : 14),
 					paddingBottom: insets.bottom + pagePaddingBottom,
 				},
 			]}
-			data={data}
-			keyExtractor={keyExtractor ?? ((item, index) => `${item.title}-${index}`)}
-			ListHeaderComponent={
-				<View>
-					<DemoListHeader
-						title={title}
-						subtitle={subtitle}
-						eyebrow={eyebrow}
-						accentColor={accentColor}
-						showBack={showBack}
-					>
-						{headerMedia}
-					</DemoListHeader>
-					{sectionLabel ? (
-						<DemoSectionTitle
-							title={sectionLabel}
-							meta={`${data.length} 项`}
-							style={styles.listSectionHeader}
-						/>
-					) : null}
-				</View>
-			}
-			renderItem={renderItem}
 			showsVerticalScrollIndicator={false}
-		/>
+		>
+			{headerComponent ? (
+				headerComponent
+			) : title ? (
+				<DemoListHeader
+					title={title}
+					subtitle={subtitle}
+					eyebrow={eyebrow}
+					accentColor={accentColor}
+					showBack={showBack}
+				>
+					{headerMedia}
+				</DemoListHeader>
+			) : null}
+
+			{resolvedSections.map((section, sectionIdx) => {
+				const sectionKey = section.title ?? `section-${sectionIdx}`;
+				return (
+					<View key={sectionKey} style={styles.groupBlock}>
+						{section.title ? (
+							<DemoSectionTitle
+								title={section.title}
+								meta={section.meta ?? `${section.data.length}`}
+								style={styles.listSectionHeader}
+							/>
+						) : null}
+						<View style={styles.groupCard}>
+							{section.data.map((item, idx) => {
+								const globalIndex = runningIndex++;
+								const key = keyExtractor
+									? keyExtractor(item, globalIndex)
+									: `${item.title}-${globalIndex}`;
+								const isLast = idx === section.data.length - 1;
+								return (
+									<DemoListRow
+										key={key}
+										item={item}
+										index={globalIndex}
+										isLast={isLast}
+										onPress={() => onItemPress(item)}
+									/>
+								);
+							})}
+						</View>
+					</View>
+				);
+			})}
+
+			{footerComponent}
+		</ScrollView>
 	);
 }
 
@@ -289,7 +294,7 @@ export function DemoScreen({
 	title,
 	subtitle,
 	eyebrow,
-	accentColor = demoTheme.colors.indigo,
+	accentColor = demoTheme.colors.accent,
 	showBack = true,
 	children,
 	contentContainerStyle,
@@ -303,7 +308,7 @@ export function DemoScreen({
 				styles.screenContent,
 				contentContainerStyle,
 				{
-					paddingTop: insets.top + (showBack ? 10 : 18),
+					paddingTop: insets.top + (showBack ? 6 : 14),
 					paddingBottom: insets.bottom + pagePaddingBottom,
 				},
 			]}
@@ -326,37 +331,22 @@ export function DemoListHeader({
 	title,
 	subtitle,
 	eyebrow,
-	accentColor = demoTheme.colors.indigo,
 	showBack = false,
 	children,
 }: DemoListHeaderProps) {
 	return (
 		<View style={styles.header}>
-			{(showBack || eyebrow) && (
-				<View style={styles.headerTopRow}>
-					{showBack ? <DemoBackButton /> : null}
-					{eyebrow ? (
-						<View
-							style={[
-								styles.eyebrowPill,
-								{
-									backgroundColor: demoTint(accentColor, '14'),
-								},
-							]}
-						>
-							<View
-								style={[styles.eyebrowDot, { backgroundColor: accentColor }]}
-							/>
-							<Text style={[styles.eyebrow, { color: accentColor }]}>{eyebrow}</Text>
-						</View>
-					) : null}
+			{showBack ? (
+				<View style={styles.headerBackRow}>
+					<DemoBackButton />
 				</View>
-			)}
+			) : null}
+			{eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
 			<Text
 				style={styles.headerTitle}
 				numberOfLines={2}
 				adjustsFontSizeToFit
-				minimumFontScale={0.82}
+				minimumFontScale={0.85}
 			>
 				{title}
 			</Text>
@@ -395,7 +385,7 @@ export function DemoSafeAreaView({
 
 export function DemoButton({
 	title,
-	accentColor = demoTheme.colors.indigo,
+	accentColor = demoTheme.colors.accent,
 	variant = 'primary',
 	disabled = false,
 	style,
@@ -409,7 +399,7 @@ export function DemoButton({
 		: isSecondary
 		? demoTheme.colors.surfaceMuted
 		: isOutline
-		? 'transparent'
+		? demoTheme.colors.surface
 		: accentColor;
 
 	const textColor = disabled
@@ -417,7 +407,7 @@ export function DemoButton({
 		: isSecondary
 		? demoTheme.colors.text
 		: isOutline
-		? accentColor
+		? demoTheme.colors.text
 		: '#FFFFFF';
 
 	return (
@@ -428,7 +418,7 @@ export function DemoButton({
 				{ backgroundColor },
 				isOutline && {
 					borderWidth: 1,
-					borderColor: disabled ? demoTheme.colors.line : demoTint(accentColor, '40'),
+					borderColor: disabled ? demoTheme.colors.lineSoft : demoTheme.colors.line,
 				},
 				pressed && !disabled && styles.buttonPressed,
 				style,
@@ -440,7 +430,7 @@ export function DemoButton({
 				style={[styles.buttonText, { color: textColor }]}
 				numberOfLines={1}
 				adjustsFontSizeToFit
-				minimumFontScale={0.82}
+				minimumFontScale={0.84}
 			>
 				{title}
 			</Text>
@@ -448,98 +438,89 @@ export function DemoButton({
 	);
 }
 
-function DemoListCard({
+function DemoListRow({
 	item,
 	index,
-	accentColor,
+	isLast,
 	onPress,
 }: {
 	item: DemoItem;
 	index: number;
-	accentColor: string;
+	isLast: boolean;
 	onPress: () => void;
 }) {
+	const hasIcon = Boolean(item.icon);
+
 	return (
-		<Pressable
-			style={({ pressed }) => [styles.itemCard, pressed && styles.itemCardPressed]}
-			onPress={onPress}
-		>
-			{item.icon ? (
-				<View
-					style={[
-						styles.iconTile,
-						{ backgroundColor: demoTint(accentColor, '14') },
-					]}
-				>
-					<DemoIcon name={item.icon} size={21} color={accentColor} strokeWidth={2} />
-				</View>
-			) : (
-				<View
-					style={[
-						styles.indexTile,
-						{ backgroundColor: demoTint(accentColor, '14') },
-					]}
-				>
-					<Text style={[styles.indexText, { color: accentColor }]}>
-						{String(index + 1).padStart(2, '0')}
-					</Text>
-				</View>
-			)}
-			<View style={styles.itemBody}>
-				<View style={styles.itemTopRow}>
-					<Text style={styles.itemTitle} numberOfLines={2}>
+		<View>
+			<Pressable
+				style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+				onPress={onPress}
+			>
+				{item.icon ? (
+					<View style={styles.iconWell}>
+						<DemoIcon
+							name={item.icon}
+							size={18}
+							color={demoTheme.colors.text}
+							strokeWidth={1.75}
+						/>
+					</View>
+				) : (
+					<View style={styles.indexWrap}>
+						<Text style={styles.indexText}>{String(index + 1).padStart(2, '0')}</Text>
+					</View>
+				)}
+				<View style={styles.rowBody}>
+					<Text style={styles.rowTitle} numberOfLines={2}>
 						{item.title}
 					</Text>
-					{item.badge ? (
-						<View
-							style={[
-								styles.badge,
-								{
-									backgroundColor: demoTint(accentColor, '12'),
-								},
-							]}
-						>
-							<Text
-								style={[styles.badgeText, { color: accentColor }]}
-								numberOfLines={1}
-							>
-								{item.badge}
-							</Text>
-						</View>
+					{item.subtitle ? (
+						<Text style={styles.rowSubtitle} numberOfLines={2}>
+							{item.subtitle}
+						</Text>
 					) : null}
 				</View>
-				{item.subtitle ? (
-					<Text style={styles.itemSubtitle} numberOfLines={2}>
-						{item.subtitle}
-					</Text>
-				) : null}
-			</View>
-			<View style={styles.chevronWrap}>
-				<DemoIcon
-					name="chevron-right"
-					size={16}
-					color={demoTheme.colors.subtle}
-					strokeWidth={2.1}
+				<View style={styles.rowTrailing}>
+					{item.badge ? (
+						<Text style={styles.rowBadge} numberOfLines={1}>
+							{item.badge}
+						</Text>
+					) : null}
+					<DemoIcon
+						name="chevron-right"
+						size={15}
+						color="#C4C2BC"
+						strokeWidth={2}
+					/>
+				</View>
+			</Pressable>
+			{!isLast ? (
+				<View
+					style={[
+						styles.rowDivider,
+						hasIcon ? styles.rowDividerIcon : styles.rowDividerIndex,
+					]}
 				/>
-			</View>
-		</Pressable>
+			) : null}
+		</View>
 	);
 }
 
-const elevated = Platform.select({
+const softSurfaceShadow = Platform.select({
 	ios: {
-		shadowColor: '#0F172A',
-		shadowOpacity: 0.05,
-		shadowRadius: 14,
-		shadowOffset: { width: 0, height: 6 },
+		shadowColor: '#18181B',
+		shadowOpacity: 0.035,
+		shadowRadius: 10,
+		shadowOffset: { width: 0, height: 2 },
 	},
 	android: {
-		elevation: 1,
+		elevation: 0.5,
 	},
 	default: {},
 });
 
-const pagePaddingBottom = 32;
+const pagePaddingBottom = 36;
 
 const styles = StyleSheet.create({
 	screen: {
@@ -547,65 +528,59 @@ const styles = StyleSheet.create({
 		backgroundColor: demoTheme.colors.background,
 	},
 	listContent: {
-		paddingHorizontal: 16,
+		paddingHorizontal: 18,
 	},
 	screenContent: {
-		paddingHorizontal: 16,
+		paddingHorizontal: 18,
 	},
 	safeArea: {
 		flex: 1,
 		backgroundColor: demoTheme.colors.background,
 	},
 	header: {
-		paddingTop: 4,
+		paddingTop: 2,
 		paddingBottom: 18,
 	},
-	headerTopRow: {
+	headerBackRow: {
 		flexDirection: 'row',
 		alignItems: 'center',
-		justifyContent: 'space-between',
-		marginBottom: 14,
-		minHeight: 34,
+		marginBottom: 10,
 	},
 	backButton: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		alignSelf: 'flex-start',
-		height: 34,
-		paddingLeft: 8,
-		paddingRight: 13,
-		borderRadius: 999,
-		backgroundColor: demoTheme.colors.surface,
-		borderWidth: StyleSheet.hairlineWidth,
-		borderColor: demoTheme.colors.line,
-		gap: 2,
-	},
-	backButtonDark: {
-		backgroundColor: 'rgba(255, 255, 255, 0.14)',
-		borderColor: 'rgba(255, 255, 255, 0.2)',
+		height: 36,
+		marginLeft: -6,
+		paddingHorizontal: 4,
+		gap: 1,
 	},
 	backText: {
 		color: demoTheme.colors.text,
-		fontSize: 13,
-		fontWeight: '600',
+		fontSize: 15,
+		fontWeight: '500',
 	},
 	backTextDark: {
 		color: '#FFFFFF',
 	},
+	pressedSoft: {
+		opacity: 0.52,
+	},
 	topBar: {
-		height: 52,
+		minHeight: 52,
 		paddingHorizontal: 16,
+		paddingVertical: 4,
 		flexDirection: 'row',
 		alignItems: 'center',
 		justifyContent: 'space-between',
 	},
 	topBarSurface: {
-		backgroundColor: demoTheme.colors.surface,
+		backgroundColor: demoTheme.colors.background,
 		borderBottomWidth: StyleSheet.hairlineWidth,
 		borderBottomColor: demoTheme.colors.line,
 	},
 	topBarSide: {
-		minWidth: 74,
+		minWidth: 72,
 		flexDirection: 'row',
 		alignItems: 'center',
 	},
@@ -620,7 +595,8 @@ const styles = StyleSheet.create({
 	topBarTitle: {
 		color: demoTheme.colors.text,
 		fontSize: 16,
-		fontWeight: '700',
+		fontWeight: '600',
+		letterSpacing: -0.2,
 	},
 	topBarTitleDark: {
 		color: '#FFFFFF',
@@ -633,184 +609,169 @@ const styles = StyleSheet.create({
 	topBarSubtitleDark: {
 		color: 'rgba(255, 255, 255, 0.72)',
 	},
-	eyebrowPill: {
-		flexDirection: 'row',
-		alignItems: 'center',
-		alignSelf: 'flex-start',
-		paddingHorizontal: 10,
-		paddingVertical: 5,
-		borderRadius: 999,
-		gap: 6,
-	},
-	eyebrowDot: {
-		width: 6,
-		height: 6,
-		borderRadius: 3,
-	},
 	eyebrow: {
+		color: demoTheme.colors.subtle,
 		fontSize: 11,
 		lineHeight: 14,
-		fontWeight: '700',
+		fontWeight: '600',
 		textTransform: 'uppercase',
-		letterSpacing: 0.6,
+		letterSpacing: 1.1,
+		marginBottom: 4,
 	},
 	headerTitle: {
 		color: demoTheme.colors.text,
-		fontSize: 30,
-		lineHeight: 36,
-		fontWeight: '800',
+		fontSize: 28,
+		lineHeight: 34,
+		fontWeight: '700',
 		letterSpacing: -0.6,
 	},
 	headerSubtitle: {
 		color: demoTheme.colors.muted,
-		fontSize: 15,
-		lineHeight: 22,
-		marginTop: 6,
+		fontSize: 14,
+		lineHeight: 20,
+		marginTop: 5,
 	},
 	headerMedia: {
-		marginTop: 18,
+		marginTop: 16,
+	},
+	groupBlock: {
+		marginBottom: 20,
 	},
 	listSectionHeader: {
-		marginBottom: 10,
+		marginBottom: 8,
 	},
 	sectionTitleRow: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		justifyContent: 'space-between',
-		paddingHorizontal: 4,
+		paddingHorizontal: 6,
 	},
 	sectionTitle: {
 		color: demoTheme.colors.muted,
-		fontSize: 12,
-		fontWeight: '700',
-		letterSpacing: 0.4,
-		textTransform: 'uppercase',
+		fontSize: 12.5,
+		fontWeight: '600',
+		letterSpacing: 0.2,
 	},
 	sectionMeta: {
 		color: demoTheme.colors.subtle,
 		fontSize: 12,
-		fontWeight: '600',
-	},
-	itemCard: {
-		minHeight: 74,
-		flexDirection: 'row',
-		alignItems: 'center',
-		backgroundColor: demoTheme.colors.surface,
-		borderRadius: 18,
-		borderWidth: StyleSheet.hairlineWidth,
-		borderColor: demoTheme.colors.lineSoft,
-		marginBottom: 10,
-		paddingVertical: 14,
-		paddingHorizontal: 14,
-		...elevated,
-	},
-	itemCardPressed: {
-		opacity: 0.88,
-		transform: [{ scale: 0.99 }],
-	},
-	iconTile: {
-		width: 44,
-		height: 44,
-		borderRadius: 14,
-		alignItems: 'center',
-		justifyContent: 'center',
-		marginRight: 13,
-	},
-	indexTile: {
-		width: 36,
-		height: 36,
-		borderRadius: 11,
-		alignItems: 'center',
-		justifyContent: 'center',
-		marginRight: 13,
-	},
-	indexText: {
-		fontSize: 13,
-		fontWeight: '800',
+		fontWeight: '500',
 		fontVariant: ['tabular-nums'],
 	},
-	itemBody: {
-		flex: 1,
-		minWidth: 0,
-		marginRight: 8,
+	groupCard: {
+		backgroundColor: demoTheme.colors.surface,
+		borderRadius: 16,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: demoTheme.colors.line,
+		overflow: 'hidden',
+		...softSurfaceShadow,
 	},
-	itemTopRow: {
+	row: {
+		minHeight: 60,
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: 8,
+		paddingVertical: 13,
+		paddingHorizontal: 14,
+		backgroundColor: demoTheme.colors.surface,
 	},
-	itemTitle: {
-		flex: 1,
-		minWidth: 0,
-		color: demoTheme.colors.text,
-		fontSize: 16,
-		lineHeight: 21,
-		fontWeight: '700',
-		letterSpacing: -0.2,
+	rowPressed: {
+		backgroundColor: demoTheme.colors.surfacePressed,
 	},
-	itemSubtitle: {
-		color: demoTheme.colors.muted,
-		fontSize: 13,
-		lineHeight: 18,
-		marginTop: 3,
-	},
-	badge: {
-		maxWidth: 88,
-		borderRadius: 999,
-		paddingHorizontal: 8,
-		paddingVertical: 3,
-	},
-	badgeText: {
-		fontSize: 11,
-		lineHeight: 14,
-		fontWeight: '700',
-	},
-	chevronWrap: {
-		width: 24,
-		height: 24,
-		borderRadius: 12,
-		backgroundColor: demoTheme.colors.background,
+	iconWell: {
+		width: 36,
+		height: 36,
+		borderRadius: 10,
+		backgroundColor: '#F3F2EE',
 		alignItems: 'center',
 		justifyContent: 'center',
+		marginRight: 14,
+	},
+	indexWrap: {
+		width: 24,
+		alignItems: 'flex-start',
+		justifyContent: 'center',
+		marginRight: 8,
+	},
+	indexText: {
+		color: demoTheme.colors.subtle,
+		fontSize: 12,
+		fontWeight: '600',
+		fontVariant: ['tabular-nums'],
+	},
+	rowBody: {
+		flex: 1,
+		minWidth: 0,
+		marginRight: 10,
+	},
+	rowTitle: {
+		color: demoTheme.colors.text,
+		fontSize: 15.5,
+		lineHeight: 20,
+		fontWeight: '600',
+		letterSpacing: -0.15,
+	},
+	rowSubtitle: {
+		color: demoTheme.colors.muted,
+		fontSize: 12.5,
+		lineHeight: 17.5,
+		marginTop: 2,
+	},
+	rowTrailing: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: 6,
+	},
+	rowBadge: {
+		color: demoTheme.colors.subtle,
+		fontSize: 12,
+		fontWeight: '500',
+		fontVariant: ['tabular-nums'],
+	},
+	rowDivider: {
+		height: StyleSheet.hairlineWidth,
+		backgroundColor: demoTheme.colors.lineSoft,
+		marginRight: 14,
+	},
+	rowDividerIcon: {
+		marginLeft: 64,
+	},
+	rowDividerIndex: {
+		marginLeft: 46,
 	},
 	pill: {
 		alignSelf: 'flex-start',
-		paddingHorizontal: 10,
-		paddingVertical: 4,
+		paddingHorizontal: 9,
+		paddingVertical: 3.5,
 		borderRadius: 999,
-		borderWidth: StyleSheet.hairlineWidth,
 	},
 	pillText: {
-		fontSize: 12,
-		fontWeight: '700',
+		fontSize: 11.5,
+		fontWeight: '600',
+		fontVariant: ['tabular-nums'],
 	},
 	panel: {
 		backgroundColor: demoTheme.colors.surface,
-		borderRadius: 20,
+		borderRadius: 16,
 		borderWidth: StyleSheet.hairlineWidth,
-		borderColor: demoTheme.colors.lineSoft,
-		padding: 18,
-		marginBottom: 14,
-		...elevated,
+		borderColor: demoTheme.colors.line,
+		padding: 16,
+		marginBottom: 12,
+		...softSurfaceShadow,
 	},
 	button: {
-		height: 48,
-		borderRadius: 14,
+		height: 46,
+		borderRadius: 12,
 		alignItems: 'center',
 		justifyContent: 'center',
 		paddingHorizontal: 18,
 	},
 	buttonPressed: {
-		opacity: 0.85,
-		transform: [{ scale: 0.985 }],
+		opacity: 0.82,
 	},
 	buttonText: {
-		fontSize: 15,
+		fontSize: 14.5,
 		lineHeight: 20,
-		fontWeight: '700',
+		fontWeight: '600',
 		letterSpacing: -0.1,
-	},
-	pressed: {
-		opacity: 0.72,
 	},
 });

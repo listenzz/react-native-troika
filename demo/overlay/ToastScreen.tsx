@@ -10,7 +10,6 @@ function ToastScreen() {
 			title="Toast"
 			subtitle="穿透点击的轻量级短时提示浮层"
 			eyebrow="Overlay"
-			accentColor={demoTheme.colors.green}
 		>
 			<DemoPanel>
 				<Text style={styles.title}>多位置提示预览</Text>
@@ -20,7 +19,6 @@ function ToastScreen() {
 				<View style={styles.actions}>
 					<DemoButton
 						title="顶部提示"
-						accentColor={demoTheme.colors.green}
 						onPress={() => {
 							Toast.show({
 								message: '已同步最新配置',
@@ -43,7 +41,6 @@ function ToastScreen() {
 					<DemoButton
 						title="底部提示"
 						variant="outline"
-						accentColor={demoTheme.colors.green}
 						onPress={() => {
 							Toast.show({
 								message: '已保存到本地草稿',

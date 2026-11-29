@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { demoTheme } from './DemoKit';
+import { demoTheme } from './demoTheme';
 import ModalButton from './ModalButton';
 
 interface ModalToolbarProps {
@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
 		fontWeight: '600',
 	},
 	textConfirm: {
-		color: demoTheme.colors.indigo,
+		color: demoTheme.colors.accent,
 		fontWeight: '700',
 	},
 	buttons: {

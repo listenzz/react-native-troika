@@ -7,7 +7,7 @@ import { withNavigationItem } from 'hybrid-navigation';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useToast } from 'react-native-toast-hybrid';
+import { useToast } from '../overlay/Toast';
 import { DemoPanel, DemoPill, DemoTopBar, demoTheme } from '../components/DemoKit';
 
 function TouchOffsetTest() {
@@ -31,34 +31,36 @@ function TouchOffsetTest() {
 			<DemoTopBar
 				title="触摸偏移验证"
 				subtitle="getContentOriginOffset"
-				right={<DemoPill label={`触发 ${log.length} 次`} color={demoTheme.colors.orange} />}
+				right={<DemoPill label={`触发 ${log.length} 次`} color={demoTheme.colors.text} />}
 			/>
-			<KeyboardInsetsView style={styles.container} extraHeight={140}>
-				<View
-					style={[styles.content, { paddingBottom: insets.bottom + 24 }]}
-					onTouchMove={onTouchMove}
-				>
-					<DemoPanel>
-						<Text style={styles.cardTitle}>验证步骤</Text>
-						<Text style={styles.hint}>
-							1. 先聚焦下方输入框，让键盘弹起并上移内容{'\n'}
-							2. 直接点击「点我测试」按钮视觉位置，可轻微滑动手指{'\n'}
-							3. 若 offset 生效，将立即命中按钮并弹出提示
-						</Text>
-						<TextInput
-							style={styles.input}
-							placeholder="点击聚焦以弹起键盘"
-							placeholderTextColor={demoTheme.colors.subtle}
-						/>
-						<Pressable
-							style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-							onPress={onButtonPress}
-						>
-							<Text style={styles.buttonText}>点我测试</Text>
-						</Pressable>
-					</DemoPanel>
-				</View>
-			</KeyboardInsetsView>
+			<View style={styles.body}>
+				<KeyboardInsetsView style={styles.container} extraHeight={140}>
+					<View
+						style={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+						onTouchMove={onTouchMove}
+					>
+						<DemoPanel>
+							<Text style={styles.cardTitle}>验证步骤</Text>
+							<Text style={styles.hint}>
+								1. 先聚焦下方输入框，让键盘弹起并上移内容{'\n'}
+								2. 直接点击「点我测试」按钮视觉位置，可轻微滑动手指{'\n'}
+								3. 若 offset 生效，将立即命中按钮并弹出提示
+							</Text>
+							<TextInput
+								style={styles.input}
+								placeholder="点击聚焦以弹起键盘"
+								placeholderTextColor={demoTheme.colors.subtle}
+							/>
+							<Pressable
+								style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+								onPress={onButtonPress}
+							>
+								<Text style={styles.buttonText}>点我测试</Text>
+							</Pressable>
+						</DemoPanel>
+					</View>
+				</KeyboardInsetsView>
+			</View>
 		</View>
 	);
 }
@@ -67,6 +69,10 @@ const styles = StyleSheet.create({
 	screen: {
 		flex: 1,
 		backgroundColor: demoTheme.colors.background,
+	},
+	body: {
+		flex: 1,
+		overflow: 'hidden',
 	},
 	container: {
 		flex: 1,
@@ -98,9 +104,9 @@ const styles = StyleSheet.create({
 		backgroundColor: demoTheme.colors.surfaceMuted,
 	},
 	button: {
-		height: 52,
-		borderRadius: 14,
-		backgroundColor: demoTheme.colors.orange,
+		height: 48,
+		borderRadius: 12,
+		backgroundColor: demoTheme.colors.accent,
 		justifyContent: 'center',
 		alignItems: 'center',
 	},

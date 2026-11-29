@@ -7,24 +7,24 @@ import Animated, {
 	useSharedValue,
 	withSpring,
 } from 'react-native-reanimated';
-
 import DropShadow from 'react-native-drop-shadow';
+import { useOverlayMetrics } from '@sdcx/overlay';
+import { BallProps } from './types';
 
 const AnimatedDropShadow = Animated.createAnimatedComponent(DropShadow);
-
-import { BallProps } from './types';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function Ball({
 	anchor,
 	children,
 	onOffsetChanged = () => {},
 }: PropsWithChildren<BallProps>) {
-	const insets = useSafeAreaInsets();
+	const { insets, frame } = useOverlayMetrics();
 	const barHeight = insets.top;
 	const offsetY = insets.top;
 
-	const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+	const dims = useWindowDimensions();
+	const windowWidth = frame.width > 0 ? frame.width : dims.width;
+	const windowHeight = frame.height > 0 ? frame.height : dims.height;
 
 	const gap = 8;
 

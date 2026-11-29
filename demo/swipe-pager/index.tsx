@@ -13,7 +13,6 @@ function SwipePagerDemo() {
 				title="SwipePager"
 				subtitle="拖动、反向与按钮切换时，内容和分页点同步过渡"
 				eyebrow="Carousel"
-				accentColor={demoTheme.colors.violet}
 			>
 				<DemoPanel>
 					<Text style={styles.title}>相邻卡片</Text>
@@ -27,7 +26,6 @@ function SwipePagerDemo() {
 				</DemoPanel>
 				<DemoButton
 					title="在 Bottom Sheet 中体验"
-					accentColor={demoTheme.colors.violet}
 					onPress={() => navigator.push('BottomSheetSwipePager')}
 				/>
 			</DemoScreen>

@@ -9,7 +9,7 @@ import TabBar from '../../components/TabBar';
 import usePagerView from '../../components/usePagerView';
 import Contacts from '../../components/contacts/Contacts';
 import ContactsSectionList from '../../components/contacts/ContactsSectionList';
-import { DemoSafeAreaView, DemoTopBar } from '../../components/DemoKit';
+import { DemoSafeAreaView, DemoTopBar, demoTheme } from '../../components/DemoKit';
 
 const AnimatedPagerView = Animated.createAnimatedComponent<typeof PagerView>(PagerView);
 
@@ -34,7 +34,7 @@ export function NestedScrollPagerViewStickyHeader() {
 			<NestedScrollView style={styles.nestedscroll}>
 				<NestedScrollViewHeader stickyHeaderBeginIndex={1}>
 					<Image
-						source={require('assets/cover.webp')}
+						source={require('assets/cover.jpg')}
 						style={styles.image}
 						resizeMode="cover"
 					/>
@@ -68,7 +68,7 @@ export function NestedScrollPagerViewStickyHeader() {
 
 const styles = StyleSheet.create({
 	nestedscroll: {
-		backgroundColor: '#fff',
+		backgroundColor: demoTheme.colors.background,
 	},
 	image: {
 		height: 160,

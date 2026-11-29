@@ -66,16 +66,23 @@ const Item = ({ title, index }: { title: string; index: number }) => {
 	const accent = isRefresh
 		? demoTheme.colors.green
 		: isLoadMore
-		? demoTheme.colors.indigo
-		: demoTheme.colors.cyan;
+		? demoTheme.colors.brand
+		: demoTheme.colors.text;
 
 	return (
 		<Pressable
 			style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
 			onPress={() => setClickCount(v => v + 1)}
 		>
-			<View style={[styles.badge, { backgroundColor: demoTint(accent, '14') }]}>
-				<Text style={[styles.badgeText, { color: accent }]}>
+			<View
+				style={[
+					styles.badge,
+					isRefresh || isLoadMore
+						? { backgroundColor: demoTint(accent, '12') }
+						: styles.badgeNeutral,
+				]}
+			>
+				<Text style={[styles.badgeText, { color: isRefresh || isLoadMore ? accent : demoTheme.colors.muted }]}>
 					{String(index + 1).padStart(2, '0')}
 				</Text>
 			</View>
@@ -88,10 +95,10 @@ const Item = ({ title, index }: { title: string; index: number }) => {
 			<View
 				style={[
 					styles.countPill,
-					clickCount > 0 && { backgroundColor: demoTint(accent, '16') },
+					clickCount > 0 && styles.countPillActive,
 				]}
 			>
-				<Text style={[styles.count, clickCount > 0 && { color: accent }]}>
+				<Text style={[styles.count, clickCount > 0 && styles.countActive]}>
 					{clickCount > 0 ? `+${clickCount}` : '0'}
 				</Text>
 			</View>
@@ -109,32 +116,34 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 	},
 	card: {
-		minHeight: 66,
+		minHeight: 62,
 		flexDirection: 'row',
 		alignItems: 'center',
 		backgroundColor: demoTheme.colors.surface,
-		borderRadius: 16,
+		borderRadius: 14,
 		borderWidth: StyleSheet.hairlineWidth,
-		borderColor: demoTheme.colors.lineSoft,
+		borderColor: demoTheme.colors.line,
 		paddingHorizontal: 14,
-		paddingVertical: 12,
-		marginBottom: 10,
+		paddingVertical: 11,
+		marginBottom: 8,
 	},
 	cardPressed: {
-		opacity: 0.85,
-		transform: [{ scale: 0.99 }],
+		backgroundColor: demoTheme.colors.surfacePressed,
 	},
 	badge: {
-		width: 36,
-		height: 36,
-		borderRadius: 11,
+		width: 34,
+		height: 34,
+		borderRadius: 10,
 		alignItems: 'center',
 		justifyContent: 'center',
 		marginRight: 12,
 	},
+	badgeNeutral: {
+		backgroundColor: '#F3F2EE',
+	},
 	badgeText: {
-		fontSize: 13,
-		fontWeight: '800',
+		fontSize: 12,
+		fontWeight: '600',
 		fontVariant: ['tabular-nums'],
 	},
 	body: {
@@ -145,7 +154,7 @@ const styles = StyleSheet.create({
 		color: demoTheme.colors.text,
 		fontSize: 15,
 		lineHeight: 20,
-		fontWeight: '700',
+		fontWeight: '600',
 	},
 	subtitle: {
 		color: demoTheme.colors.muted,
@@ -163,10 +172,16 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 		marginLeft: 10,
 	},
+	countPillActive: {
+		backgroundColor: demoTheme.colors.accent,
+	},
 	count: {
 		color: demoTheme.colors.subtle,
 		fontSize: 12,
-		fontWeight: '700',
+		fontWeight: '600',
 		fontVariant: ['tabular-nums'],
+	},
+	countActive: {
+		color: '#FFFFFF',
 	},
 });

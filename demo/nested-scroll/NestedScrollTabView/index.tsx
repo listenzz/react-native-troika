@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
 import TabView from '../../components/tabview';
-import { DemoPill, DemoSafeAreaView, DemoTopBar, demoTheme, demoTint } from '../../components/DemoKit';
+import { DemoPill, DemoSafeAreaView, DemoTopBar, demoTheme } from '../../components/DemoKit';
 
 export function NestedScrollTabView() {
 	const [height, setHeight] = useState(84);
@@ -20,7 +20,7 @@ export function NestedScrollTabView() {
 			<NestedScrollView style={styles.nested}>
 				<NestedScrollViewHeader>
 					<Image
-						source={require('assets/cover.webp')}
+						source={require('assets/cover.jpg')}
 						style={styles.image}
 						resizeMode="cover"
 					/>
@@ -28,7 +28,7 @@ export function NestedScrollTabView() {
 						{visible && (
 							<View style={styles.previewBand}>
 								<Text style={styles.bandTitle}>可折叠扩展区块</Text>
-								<DemoPill label="100pt" color={demoTheme.colors.indigo} />
+								<DemoPill label="100pt" color={demoTheme.colors.text} />
 							</View>
 						)}
 						<View style={[styles.dynamicBand, { height }]}>
@@ -108,34 +108,34 @@ const styles = StyleSheet.create({
 	},
 	previewBand: {
 		height: 100,
-		borderRadius: 16,
-		backgroundColor: demoTint(demoTheme.colors.indigo, '10'),
+		borderRadius: 14,
+		backgroundColor: demoTheme.colors.background,
 		borderWidth: StyleSheet.hairlineWidth,
-		borderColor: demoTint(demoTheme.colors.indigo, '28'),
+		borderColor: demoTheme.colors.line,
 		paddingHorizontal: 16,
 		flexDirection: 'row',
 		alignItems: 'center',
 		justifyContent: 'space-between',
 	},
 	bandTitle: {
-		color: demoTheme.colors.indigo,
+		color: demoTheme.colors.text,
 		fontSize: 14,
-		fontWeight: '700',
+		fontWeight: '600',
 	},
 	dynamicBand: {
 		minHeight: 56,
-		borderRadius: 16,
-		backgroundColor: demoTint(demoTheme.colors.cyan, '10'),
+		borderRadius: 14,
+		backgroundColor: demoTheme.colors.surfaceMuted,
 		borderWidth: StyleSheet.hairlineWidth,
-		borderColor: demoTint(demoTheme.colors.cyan, '28'),
+		borderColor: demoTheme.colors.line,
 		alignItems: 'center',
 		justifyContent: 'center',
 		paddingHorizontal: 16,
 	},
 	dynamicTitle: {
-		color: demoTheme.colors.cyan,
+		color: demoTheme.colors.text,
 		fontSize: 13,
-		fontWeight: '700',
+		fontWeight: '600',
 	},
 	dynamicMeta: {
 		color: demoTheme.colors.muted,
@@ -153,11 +153,11 @@ const styles = StyleSheet.create({
 	},
 	actionButton: {
 		flex: 1,
-		height: 42,
+		height: 40,
 		alignItems: 'center',
 		justifyContent: 'center',
-		backgroundColor: demoTheme.colors.indigo,
-		borderRadius: 12,
+		backgroundColor: demoTheme.colors.accent,
+		borderRadius: 10,
 	},
 	actionButtonSecondary: {
 		backgroundColor: demoTheme.colors.surfaceMuted,

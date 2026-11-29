@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, ViewProps, TextStyle, StyleProp, Pressable } from 'react-native';
-import { demoTheme } from '../../components/DemoKit';
+import { demoTheme } from '../../components/demoTheme';
 
 interface Props extends ViewProps {
 	onPress: () => void;
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
 		backgroundColor: demoTheme.colors.surfaceMuted,
 	},
 	primaryButton: {
-		backgroundColor: demoTheme.colors.indigo,
+		backgroundColor: demoTheme.colors.accent,
 	},
 	pressed: {
 		opacity: 0.82,

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Animated, StyleProp, StyleSheet, ViewStyle } from 'react-native';
-import { demoTheme } from '../DemoKit';
+import { demoTheme } from '../demoTheme';
 
 interface TabBarIndicatorProps {
 	style?: StyleProp<ViewStyle>;
@@ -22,8 +22,8 @@ const styles = StyleSheet.create({
 		left: 0,
 		bottom: 0,
 		width: 24,
-		height: 3,
-		backgroundColor: demoTheme.colors.indigo,
+		height: 2.5,
+		backgroundColor: demoTheme.colors.accent,
 		borderRadius: 1.5,
 	},
 });

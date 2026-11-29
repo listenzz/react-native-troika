@@ -5,6 +5,7 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-
 import { KeyboardInsetsView } from '@sdcx/keyboard-insets';
 import { withNavigationItem } from 'hybrid-navigation';
 
+import { DemoTopBar, demoTheme } from '../../components/DemoKit';
 import Message from './Message';
 import { history } from './Message/data';
 import styles from './styles';
@@ -49,11 +50,16 @@ function KeyboardChat() {
 	return (
 		<SafeAreaProvider style={styles.provider}>
 			<SafeAreaView edges={['top']} />
+			<DemoTopBar title="聊天键盘处理" subtitle="KeyboardInsetsView" />
 			<KeyboardInsetsView
 				onKeyboard={keyboard.createCallback(driverState)}
 				style={[styles.fill, mainStyle]}
 			>
-				<ScrollView showsVerticalScrollIndicator={false} style={styles.inverted}>
+				<ScrollView
+					showsVerticalScrollIndicator={false}
+					style={styles.inverted}
+					contentContainerStyle={styles.chatContent}
+				>
 					<View style={styles.inverted}>
 						{history.map((message, index) => (
 							<Message key={index} {...message} />
@@ -65,6 +71,8 @@ function KeyboardChat() {
 						ref={inputRef}
 						style={styles.input}
 						multiline
+						placeholder="输入消息..."
+						placeholderTextColor={demoTheme.colors.subtle}
 						textAlignVertical="center"
 					/>
 					<Pressable
@@ -84,14 +92,15 @@ function KeyboardChat() {
 					</Pressable>
 				</View>
 			</KeyboardInsetsView>
-			<SafeAreaView edges={['bottom']} />
+			<SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
 
 			<Animated.View
 				style={[styles.absolute, styles.red, emoji.style]}
 				onLayout={emoji.onLayout}
 			>
 				<View style={styles.emoji}>
-					<Text style={styles.text}>表情包</Text>
+					<Text style={styles.text}>表情面板</Text>
+					<Text style={styles.panelHint}>与系统键盘等高切换</Text>
 				</View>
 				<SafeAreaView edges={['bottom']} />
 			</Animated.View>
@@ -100,7 +109,8 @@ function KeyboardChat() {
 				onLayout={toolbox.onLayout}
 			>
 				<View style={styles.toolbox}>
-					<Text style={styles.text}>工具箱</Text>
+					<Text style={styles.text}>更多功能</Text>
+					<Text style={styles.panelHint}>相册 · 拍摄 · 文件</Text>
 				</View>
 				<SafeAreaView edges={['bottom']} />
 			</Animated.View>

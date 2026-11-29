@@ -1,10 +1,10 @@
 import React, { useCallback } from 'react';
 import { NavigationProps, withNavigationItem } from 'hybrid-navigation';
 import { launchImageLibrary } from 'react-native-image-picker';
-import { useToast } from 'react-native-toast-hybrid';
+import { useToast } from '../overlay/Toast';
 import { ObjectRect } from '@sdcx/image-crop';
 import RNFS from 'react-native-fs';
-import { DemoItem, DemoList, demoTheme } from '../components/DemoKit';
+import { DemoItem, DemoList } from '../components/DemoKit';
 const qs = require('qs');
 
 interface Item extends DemoItem {
@@ -17,19 +17,16 @@ const data: Array<Item> = [
 		id: 'avatar',
 		title: '头像裁剪（圆形）',
 		subtitle: '圆形裁剪区域',
-		accentColor: demoTheme.colors.rose,
 	},
 	{
 		id: 'photo',
 		title: '照片裁剪（矩形）',
 		subtitle: '自由矩形裁剪区域',
-		accentColor: demoTheme.colors.indigo,
 	},
 	{
 		id: 'detect',
 		title: '照片裁剪（矩形 + 图像主体检测）',
 		subtitle: '主体检测结果带入裁剪页',
-		accentColor: demoTheme.colors.green,
 	},
 ];
 
@@ -116,7 +113,6 @@ function ImageCropDemo({ navigator }: NavigationProps) {
 			eyebrow="Media"
 			sectionLabel="裁剪模式"
 			data={data}
-			accentColor={demoTheme.colors.rose}
 			onItemPress={item => {
 				if (item.id === 'avatar') {
 					handleHeadPhotoPress();

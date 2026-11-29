@@ -3,15 +3,17 @@ import { withNavigationItem } from 'hybrid-navigation';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardInsetsView } from '@sdcx/keyboard-insets';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { DemoTopBar, demoTheme } from '../../components/DemoKit';
 
 const colors = {
-	background: '#FFFFFF',
-	text: '#202124',
-	secondary: '#73777E',
-	placeholder: '#989CA3',
-	field: '#F5F6F7',
-	line: '#E9EAEC',
-	focus: '#777D86',
+	background: demoTheme.colors.background,
+	surface: demoTheme.colors.surface,
+	text: demoTheme.colors.text,
+	secondary: demoTheme.colors.muted,
+	placeholder: demoTheme.colors.subtle,
+	field: demoTheme.colors.surface,
+	line: demoTheme.colors.line,
+	focus: demoTheme.colors.accent,
 };
 
 const inputLength = 9;
@@ -21,6 +23,7 @@ function KeyboardAvoiding() {
 	return (
 		<SafeAreaProvider>
 			<SafeAreaView edges={['top']} style={styles.topSafeArea} />
+			<DemoTopBar title="Keyboard Avoiding" subtitle="表单与输入框避让" />
 			<KeyboardInsetsView extraHeight={16} style={styles.screen}>
 				<ScrollView
 					style={styles.screen}
@@ -241,27 +244,28 @@ const styles = StyleSheet.create({
 		backgroundColor: colors.background,
 	},
 	scrollContent: {
-		paddingHorizontal: 24,
-		paddingTop: 28,
-		paddingBottom: 8,
+		paddingHorizontal: 18,
+		paddingTop: 20,
+		paddingBottom: 12,
 	},
 	intro: {
-		marginBottom: 36,
+		marginBottom: 24,
 	},
 	pageTitle: {
 		color: colors.text,
-		fontSize: 28,
-		lineHeight: 38,
-		fontWeight: '600',
+		fontSize: 24,
+		lineHeight: 30,
+		fontWeight: '700',
+		letterSpacing: -0.4,
 	},
 	pageDescription: {
 		color: colors.secondary,
-		fontSize: 13,
-		lineHeight: 21,
-		marginTop: 8,
+		fontSize: 13.5,
+		lineHeight: 20,
+		marginTop: 6,
 	},
 	section: {
-		marginBottom: 32,
+		marginBottom: 24,
 	},
 	sectionHeader: {
 		flexDirection: 'row',
@@ -270,8 +274,8 @@ const styles = StyleSheet.create({
 	},
 	sectionTitle: {
 		color: colors.text,
-		fontSize: 16,
-		lineHeight: 24,
+		fontSize: 15,
+		lineHeight: 22,
 		fontWeight: '600',
 	},
 	sectionMeta: {
@@ -281,14 +285,16 @@ const styles = StyleSheet.create({
 	},
 	sectionDescription: {
 		color: colors.secondary,
-		fontSize: 12,
-		lineHeight: 19,
-		marginTop: 4,
-		marginBottom: 14,
+		fontSize: 12.5,
+		lineHeight: 18,
+		marginTop: 3,
+		marginBottom: 12,
 	},
 	inputList: {
 		backgroundColor: colors.field,
-		borderRadius: 12,
+		borderRadius: 16,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: colors.line,
 		overflow: 'hidden',
 	},
 	inputRow: {
@@ -298,10 +304,10 @@ const styles = StyleSheet.create({
 	},
 	inputRowDivider: {
 		borderBottomWidth: StyleSheet.hairlineWidth,
-		borderBottomColor: colors.line,
+		borderBottomColor: demoTheme.colors.lineSoft,
 	},
 	inputRowActive: {
-		backgroundColor: '#ECEEF0',
+		backgroundColor: demoTheme.colors.surfacePressed,
 	},
 	inputNumber: {
 		width: 32,
@@ -322,14 +328,14 @@ const styles = StyleSheet.create({
 		lineHeight: 22,
 	},
 	explicitInput: {
-		height: 52,
+		height: 50,
 		paddingHorizontal: 16,
 		paddingVertical: 0,
 		color: colors.text,
 		backgroundColor: colors.field,
 		borderWidth: 1,
-		borderColor: colors.field,
-		borderRadius: 12,
+		borderColor: colors.line,
+		borderRadius: 14,
 		fontSize: 14,
 		lineHeight: 22,
 	},
@@ -337,22 +343,22 @@ const styles = StyleSheet.create({
 		borderColor: colors.focus,
 	},
 	multilineList: {
-		gap: 12,
+		gap: 10,
 	},
 	multilineField: {
 		paddingHorizontal: 16,
-		paddingTop: 14,
+		paddingTop: 12,
 		paddingBottom: 12,
 		backgroundColor: colors.field,
 		borderWidth: 1,
-		borderColor: colors.field,
-		borderRadius: 12,
+		borderColor: colors.line,
+		borderRadius: 14,
 	},
 	multilineLabel: {
 		color: colors.secondary,
 		fontSize: 12,
 		lineHeight: 18,
-		marginBottom: 8,
+		marginBottom: 6,
 	},
 	multilineInput: {
 		minHeight: 70,
@@ -362,12 +368,12 @@ const styles = StyleSheet.create({
 		lineHeight: 22,
 	},
 	composerShell: {
-		backgroundColor: colors.background,
+		backgroundColor: colors.surface,
 	},
 	composerSafeArea: {
-		paddingHorizontal: 20,
-		paddingTop: 12,
-		paddingBottom: 12,
+		paddingHorizontal: 16,
+		paddingTop: 10,
+		paddingBottom: 10,
 		borderTopWidth: StyleSheet.hairlineWidth,
 		borderTopColor: colors.line,
 	},
@@ -379,30 +385,32 @@ const styles = StyleSheet.create({
 	composerInput: {
 		flex: 1,
 		minWidth: 0,
-		height: 46,
+		height: 44,
 		paddingHorizontal: 14,
 		paddingVertical: 0,
 		color: colors.text,
-		backgroundColor: colors.field,
-		borderRadius: 10,
-		fontSize: 13,
+		backgroundColor: colors.background,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: colors.line,
+		borderRadius: 12,
+		fontSize: 14,
 		lineHeight: 20,
 	},
 	composerButton: {
-		width: 60,
-		height: 46,
+		width: 64,
+		height: 44,
 		alignItems: 'center',
 		justifyContent: 'center',
 		backgroundColor: colors.text,
-		borderRadius: 10,
+		borderRadius: 12,
 	},
 	composerButtonPressed: {
-		opacity: 0.7,
+		opacity: 0.78,
 	},
 	composerButtonText: {
-		color: colors.background,
+		color: '#FFFFFF',
 		fontSize: 14,
 		lineHeight: 20,
-		fontWeight: '500',
+		fontWeight: '600',
 	},
 });

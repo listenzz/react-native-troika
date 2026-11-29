@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextStyle, ViewStyle } from 'react-native';
-import { demoTheme } from './DemoKit';
+import { demoTheme } from './demoTheme';
 
 interface PrimayButtonProps {
 	style?: ViewStyle;
@@ -27,22 +27,21 @@ export default function PrimaryButton(props: PrimayButtonProps) {
 
 const styles = StyleSheet.create({
 	button: {
-		height: 48,
-		backgroundColor: demoTheme.colors.indigo,
+		height: 46,
+		backgroundColor: demoTheme.colors.accent,
 		justifyContent: 'center',
 		alignItems: 'center',
-		borderRadius: 14,
+		borderRadius: 12,
 		paddingHorizontal: 18,
 	},
 	pressIn: {
-		opacity: 0.85,
-		transform: [{ scale: 0.985 }],
+		opacity: 0.82,
 	},
 	title: {
 		color: '#FFFFFF',
-		fontSize: 15,
+		fontSize: 14.5,
 		lineHeight: 20,
-		fontWeight: '700',
+		fontWeight: '600',
 		letterSpacing: -0.1,
 	},
 });

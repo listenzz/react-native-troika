@@ -19,15 +19,15 @@ import Animated, {
 	useSharedValue,
 	withTiming,
 } from 'react-native-reanimated';
-import { demoTheme } from './DemoKit';
+import { demoTheme } from './demoTheme';
 
 // Demo theme adapter; animation and controlled-selection behavior match mower_app.
 const d = {
 	color: {
-		bg: demoTheme.colors.background,
+		bg: demoTheme.colors.surfaceMuted,
 		ink: demoTheme.colors.text,
-		iconAux: demoTheme.colors.text,
-		brand: demoTheme.colors.violet,
+		iconAux: demoTheme.colors.accent,
+		brand: demoTheme.colors.brand,
 		textPrimary: demoTheme.colors.text,
 		textSecondary: demoTheme.colors.muted,
 		white: demoTheme.colors.surface,

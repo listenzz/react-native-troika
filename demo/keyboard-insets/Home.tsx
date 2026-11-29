@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigator, withNavigationItem } from 'hybrid-navigation';
-import { DemoItem, DemoList, demoTheme } from '../components/DemoKit';
+import { DemoItem, DemoList } from '../components/DemoKit';
 
 interface Item extends DemoItem {
 	title: string;
@@ -13,39 +13,33 @@ const data: Array<Item> = [
 		title: 'Touch Offset 测试（验证 getContentOriginOffset）',
 		routeName: 'TouchOffsetTest',
 		subtitle: '键盘偏移与触摸位置验证',
-		accentColor: demoTheme.colors.orange,
 	},
 	{
 		title: 'Keyboard Avoiding',
 		routeName: 'KeyboardAvoiding',
-		subtitle: '输入框自动避让',
-		accentColor: demoTheme.colors.indigo,
+		subtitle: '连续输入框自动避让与焦点切换',
 	},
 	{
 		title: '聊天键盘处理',
 		routeName: 'KeyboardChat',
-		subtitle: '聊天输入栏跟随键盘',
-		accentColor: demoTheme.colors.green,
+		subtitle: '聊天输入栏与扩展面板平滑切换',
 	},
 	{
-		title: '聊天键盘处理(Reanimated)',
+		title: '聊天键盘处理 (Reanimated)',
 		routeName: 'KeyboardChatReanimated',
 		subtitle: 'Reanimated 驱动的键盘过渡',
-		accentColor: demoTheme.colors.rose,
 	},
 	{
 		title: 'BottomSheet + KeyboardInsetsView',
 		routeName: 'TextInputBottomSheet',
 		action: 'modal',
 		subtitle: '自适应面板、整层避让与底部按钮',
-		accentColor: demoTheme.colors.orange,
 	},
 	{
 		title: 'Modal + TextInput',
 		routeName: 'ModalTextInput',
 		action: 'modal',
-		subtitle: 'Modal 内部输入体验',
-		accentColor: demoTheme.colors.cyan,
+		subtitle: 'Modal 内部验证码输入体验',
 	},
 ];
 
@@ -59,7 +53,6 @@ function Home() {
 			eyebrow="Input"
 			sectionLabel="输入场景"
 			data={data}
-			accentColor={demoTheme.colors.orange}
 			onItemPress={item => {
 				if (item.action === 'modal') {
 					navigator.showModal(item.routeName);

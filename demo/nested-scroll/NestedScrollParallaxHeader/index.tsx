@@ -32,7 +32,7 @@ export function NestedScrollParallaxHeader() {
 				<ParallaxHeader
 					topBarHeight={topBarHeight}
 					imageHeight={imageHeight}
-					imageSource={require('assets/cover.webp')}
+					imageSource={require('assets/cover.jpg')}
 					onScroll={onScroll}
 					scale={scale}
 					translateYDown={translateYDown}

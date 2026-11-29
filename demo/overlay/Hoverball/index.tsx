@@ -1,11 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { AppRegistry, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Overlay } from '@sdcx/overlay';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Overlay, OverlayZIndex, useOverlayMetrics } from '@sdcx/overlay';
 import { DemoIcon } from '../../components/DemoIcons';
-import { demoTheme, demoTint } from '../../components/DemoKit';
+import { demoTheme } from '../../components/demoTheme';
 import Ball from './Ball';
 import Menu from './Menu';
+
+const HOVERBALL_KEY = '__overlay_hoverball__';
 
 const menus = [
 	{ title: '性能监控面板', subtitle: '查看实时帧率与内存占用' },
@@ -15,8 +16,7 @@ const menus = [
 
 function Hoverball() {
 	const [menuVisible, setMenuVisible] = useState(false);
-
-	const insets = useSafeAreaInsets();
+	const { insets } = useOverlayMetrics();
 	const left = useRef(12);
 	const top = useRef(insets.top + 80);
 
@@ -79,26 +79,31 @@ function Hoverball() {
 	}
 
 	return (
-		<Ball
-			anchor={anchor}
-			onOffsetChanged={(x, y) => {
-				left.current = x;
-				top.current = y;
-			}}
-		>
-			{renderAnchor()}
-		</Ball>
+		<View style={styles.root} pointerEvents="box-none" collapsable={false}>
+			<Ball
+				anchor={anchor}
+				onOffsetChanged={(x, y) => {
+					left.current = x;
+					top.current = y;
+				}}
+			>
+				{renderAnchor()}
+			</Ball>
+		</View>
 	);
 }
 
 const styles = StyleSheet.create({
+	root: {
+		flex: 1,
+	},
 	ball: {
 		flex: 1,
-		backgroundColor: '#1E1B4B',
+		backgroundColor: '#181A20',
 		justifyContent: 'center',
 		alignItems: 'center',
-		borderWidth: 1.5,
-		borderColor: 'rgba(165, 180, 252, 0.45)',
+		borderWidth: 1,
+		borderColor: 'rgba(255, 255, 255, 0.16)',
 		borderRadius: 29,
 	},
 	item: {
@@ -113,21 +118,22 @@ const styles = StyleSheet.create({
 		borderBottomWidth: StyleSheet.hairlineWidth,
 	},
 	itemPressed: {
-		backgroundColor: demoTheme.colors.background,
+		backgroundColor: demoTheme.colors.surfacePressed,
 	},
 	itemBadge: {
 		width: 32,
 		height: 32,
 		borderRadius: 10,
-		backgroundColor: demoTint(demoTheme.colors.violet, '14'),
+		backgroundColor: demoTheme.colors.surfaceMuted,
 		alignItems: 'center',
 		justifyContent: 'center',
 		marginRight: 12,
 	},
 	itemBadgeText: {
-		color: demoTheme.colors.violet,
+		color: demoTheme.colors.text,
 		fontSize: 12,
-		fontWeight: '800',
+		fontWeight: '700',
+		fontVariant: ['tabular-nums'],
 	},
 	itemCopy: {
 		flex: 1,
@@ -144,28 +150,16 @@ const styles = StyleSheet.create({
 	},
 });
 
-function HoverballWithSafeAreaInsets() {
-	return (
-		<SafeAreaProvider pointerEvents="box-none">
-			<Hoverball />
-		</SafeAreaProvider>
-	);
-}
-
-function registerIfNeeded() {
-	if (AppRegistry.getAppKeys().includes('__overlay_hoverball__')) {
-		return;
-	}
-	AppRegistry.registerComponent('__overlay_hoverball__', () => HoverballWithSafeAreaInsets);
-}
-
 function show() {
-	registerIfNeeded();
-	Overlay.show('__overlay_hoverball__', { passThroughTouches: true, overlayId: 0 });
+	Overlay.show(<Hoverball />, {
+		key: HOVERBALL_KEY,
+		passThroughTouches: true,
+		zIndex: OverlayZIndex.SYSTEM,
+	});
 }
 
 function hide() {
-	Overlay.hide('__overlay_hoverball__', 0);
+	Overlay.hide(HOVERBALL_KEY);
 }
 
 const Floating = { show, hide };

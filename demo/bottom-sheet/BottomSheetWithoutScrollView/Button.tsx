@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { demoTheme, demoTint } from '../../components/DemoKit';
+import { demoTheme } from '../../components/demoTheme';
 
 interface ButtonProps {
 	onPress?: () => void;
@@ -34,17 +34,17 @@ const styles = StyleSheet.create({
 		marginRight: 8,
 	},
 	buttonActive: {
-		backgroundColor: demoTint(demoTheme.colors.indigo, '18'),
+		backgroundColor: demoTheme.colors.accent,
 	},
 	pressed: {
 		opacity: 0.78,
 	},
 	text: {
 		fontSize: 13,
-		fontWeight: '700',
+		fontWeight: '600',
 		color: demoTheme.colors.muted,
 	},
 	textActive: {
-		color: demoTheme.colors.indigo,
+		color: '#FFFFFF',
 	},
 });

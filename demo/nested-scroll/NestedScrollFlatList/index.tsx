@@ -15,13 +15,13 @@ export function NestedScrollFlatList() {
 					onScroll={e => console.log(e.nativeEvent)}
 				>
 					<Image
-						source={require('assets/cover.webp')}
+						source={require('assets/cover.jpg')}
 						style={styles.image}
 						resizeMode="cover"
 					/>
 					<View style={styles.stickyBar} collapsable={false}>
 						<Text style={styles.stickyTitle}>吸顶锚点栏</Text>
-						<DemoPill label="Sticky 56pt" color={demoTheme.colors.green} />
+						<DemoPill label="Sticky 56pt" color={demoTheme.colors.text} />
 					</View>
 				</NestedScrollViewHeader>
 				<FlatListPage />

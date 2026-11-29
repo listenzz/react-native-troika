@@ -4,7 +4,7 @@ import { LoremIpsum } from '../../components/LoremIpsum';
 import BottomSheet, { BottomSheetState, BottomSheetOnStateChangedEvent } from '@sdcx/bottom-sheet';
 import { withNavigationItem } from 'hybrid-navigation';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useToast } from 'react-native-toast-hybrid';
+import { useToast } from '../../overlay/Toast';
 import { DemoPanel, DemoPill, DemoTopBar, demoTheme } from '../../components/DemoKit';
 import Button from './Button';
 
@@ -30,7 +30,7 @@ function BottomSheetWithoutScrollView() {
 			<DemoTopBar
 				title="固定内容面板"
 				subtitle="Without ScrollView"
-				right={<DemoPill label={stateLabel} color={demoTheme.colors.indigo} />}
+				right={<DemoPill label={stateLabel} color={demoTheme.colors.text} />}
 			/>
 			<ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 				<DemoPanel>

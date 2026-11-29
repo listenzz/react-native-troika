@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Picker, { PickerItem } from '@sdcx/wheel-picker';
-import { demoTheme } from '../components/DemoKit';
+import { demoTheme } from '../components/demoTheme';
 
 function genItems(len: number) {
 	const items: PickerItem<number>[] = [];
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 4,
 	},
 	itemStyle: {
-		color: demoTheme.colors.indigo,
+		color: demoTheme.colors.text,
 		fontSize: 18,
 	},
 });

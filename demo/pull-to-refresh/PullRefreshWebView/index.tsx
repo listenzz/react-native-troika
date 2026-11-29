@@ -2,7 +2,7 @@ import { withNavigationItem } from 'hybrid-navigation';
 import React, { useRef, useState } from 'react';
 import { WebViewPage } from '../../components/WebViewPage';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
-import { DemoSafeAreaView } from '../../components/DemoKit';
+import { DemoSafeAreaView, DemoTopBar } from '../../components/DemoKit';
 
 interface Props {
 	safeArea?: boolean;
@@ -45,7 +45,14 @@ function PullRefreshWebView({ safeArea = true }: Props) {
 		</PullToRefresh>
 	);
 
-	return safeArea ? <DemoSafeAreaView>{content}</DemoSafeAreaView> : content;
+	return safeArea ? (
+		<DemoSafeAreaView>
+			<DemoTopBar title="PullRefresh + WebView" subtitle={url.replace(/^https?:\/\//, '')} />
+			{content}
+		</DemoSafeAreaView>
+	) : (
+		content
+	);
 }
 
 export default withNavigationItem({})(PullRefreshWebView);

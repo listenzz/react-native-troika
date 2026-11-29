@@ -1,6 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, AppRegistry, Platform, StyleSheet, View } from 'react-native';
-import { Overlay, OverlayProps } from '@sdcx/overlay';
+import React, { useEffect } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import Animated, {
+	cancelAnimation,
+	useAnimatedStyle,
+	useSharedValue,
+	withSpring,
+	withTiming,
+} from 'react-native-reanimated';
+import { Overlay, OverlayZIndex } from '@sdcx/overlay';
 import { demoTheme } from '../../components/DemoKit';
 import Title from './Title';
 import Message from './Message';
@@ -12,39 +19,38 @@ interface AlertButton {
 	primary?: boolean;
 }
 
-interface AlertProps {
+interface AlertDialogProps {
 	title: string;
 	message: string;
 	buttons: AlertButton[];
 }
 
-function ModalBase({ overlayId, passThroughTouches }: OverlayProps) {
-	const opacity = useRef(new Animated.Value(0)).current;
-	const scale = useRef(new Animated.Value(0.94)).current;
+function AlertDialog({ title, message, buttons }: AlertDialogProps) {
+	const opacity = useSharedValue(0);
+	const scale = useSharedValue(0.94);
 
 	useEffect(() => {
-		Animated.parallel([
-			Animated.timing(opacity, {
-				useNativeDriver: true,
-				duration: 180,
-				toValue: 1,
-			}),
-			Animated.spring(scale, {
-				useNativeDriver: true,
-				speed: 24,
-				bounciness: 5,
-				toValue: 1,
-			}),
-		]).start();
+		opacity.value = withTiming(1, { duration: 180 });
+		scale.value = withSpring(1, { damping: 18, stiffness: 260 });
+		return () => {
+			cancelAnimation(opacity);
+			cancelAnimation(scale);
+		};
 	}, [opacity, scale]);
 
-	const props = propsMap.get(overlayId);
-	const { title, message, buttons } = props!;
+	const maskStyle = useAnimatedStyle(() => ({
+		opacity: opacity.value,
+	}));
+
+	const boxStyle = useAnimatedStyle(() => ({
+		opacity: opacity.value,
+		transform: [{ scale: scale.value }],
+	}));
 
 	return (
-		<View style={styles.container} pointerEvents={passThroughTouches ? 'box-none' : 'auto'}>
-			<Animated.View style={[styles.mask, StyleSheet.absoluteFill, { opacity }]} />
-			<Animated.View style={[styles.box, { opacity, transform: [{ scale }] }]}>
+		<View style={styles.container} pointerEvents="auto">
+			<Animated.View style={[styles.mask, StyleSheet.absoluteFill, maskStyle]} />
+			<Animated.View style={[styles.box, boxStyle]}>
 				<Title title={title} />
 				<Message message={message} />
 				<View style={styles.ops}>
@@ -108,44 +114,30 @@ const styles = StyleSheet.create({
 	},
 });
 
-function registerIfNeeded() {
-	if (AppRegistry.getAppKeys().includes('__overlay_alert__')) {
-		return;
-	}
-	AppRegistry.registerComponent('__overlay_alert__', () => ModalBase);
-}
-
-let key = 0;
-
-function showInternal() {
-	registerIfNeeded();
-	key += 1;
-	Overlay.show('__overlay_alert__', { passThroughTouches: false, overlayId: key });
-	return key;
-}
-
-function hideInternal(overlayId: number) {
-	propsMap.delete(overlayId);
-	Overlay.hide('__overlay_alert__', overlayId);
-}
-
-const propsMap = new Map<number, AlertProps>();
-
 const Alert = {
 	alert(title: string, message: string, buttons: AlertButton[]) {
-		const overlayId = showInternal();
-		const params = {
-			title,
-			message,
-			buttons: buttons.map(button => ({
-				...button,
-				onPress: () => {
-					hideInternal(overlayId);
-					button.onPress();
-				},
-			})),
+		let overlayKey = '';
+		const close = () => {
+			if (overlayKey) {
+				Overlay.hide(overlayKey);
+			}
 		};
-		propsMap.set(overlayId, params);
+		const wrappedButtons = buttons.map(button => ({
+			...button,
+			onPress: () => {
+				close();
+				button.onPress();
+			},
+		}));
+		overlayKey = Overlay.show(
+			<AlertDialog title={title} message={message} buttons={wrappedButtons} />,
+			{
+				passThroughTouches: false,
+				zIndex: OverlayZIndex.BLOCKING,
+				interceptBack: true,
+				onHardwareBackPress: close,
+			},
+		);
 	},
 };
 

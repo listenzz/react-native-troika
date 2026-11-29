@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigator, withNavigationItem } from 'hybrid-navigation';
-import { DemoItem, DemoList, demoTheme } from '../components/DemoKit';
+import { DemoItem, DemoList } from '../components/DemoKit';
 
 interface Item extends DemoItem {
 	title: string;
@@ -9,22 +9,24 @@ interface Item extends DemoItem {
 
 const data: Array<Item> = [
 	{
+		title: 'Overlay 协同与分层',
+		routeName: 'OverlayCoordination',
+		subtitle: '多浮层 zIndex 排序、局部穿透、实时安全区与快速启停压测',
+	},
+	{
 		title: 'Hoverball',
 		routeName: 'Hoverball',
-		subtitle: '悬浮操作入口',
-		accentColor: demoTheme.colors.violet,
+		subtitle: '可自由拖动与贴边吸附的悬浮入口',
 	},
 	{
 		title: 'Toast',
 		routeName: 'Toast',
-		subtitle: '轻量级顶部反馈',
-		accentColor: demoTheme.colors.green,
+		subtitle: '穿透点击的轻量级短时提示浮层',
 	},
 	{
 		title: 'Alert',
 		routeName: 'Alert',
-		subtitle: '原生层级对话框',
-		accentColor: demoTheme.colors.rose,
+		subtitle: '独立于导航栈的原生层级对话框',
 	},
 ];
 
@@ -38,7 +40,6 @@ function Home() {
 			eyebrow="Top Layer"
 			sectionLabel="浮层组件"
 			data={data}
-			accentColor={demoTheme.colors.violet}
 			onItemPress={item => navigator.push(item.routeName)}
 		/>
 	);

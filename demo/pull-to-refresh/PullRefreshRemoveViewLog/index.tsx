@@ -2,7 +2,7 @@ import { withNavigationItem } from 'hybrid-navigation';
 import React, { useRef, useState } from 'react';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { DemoPill, DemoSafeAreaView, DemoTopBar, demoTheme, demoTint } from '../../components/DemoKit';
+import { DemoPill, DemoSafeAreaView, DemoTopBar, demoTheme } from '../../components/DemoKit';
 
 function PullRefreshRemoveViewLog() {
 	const [enableRefresh, setEnableRefresh] = useState(true);
@@ -89,7 +89,7 @@ function PullRefreshRemoveViewLog() {
 							label={`Header ${enableRefresh ? 'ON' : 'OFF'} · Footer ${
 								enableLoadMore ? 'ON' : 'OFF'
 							}`}
-							color={demoTheme.colors.amber}
+							color={demoTheme.colors.text}
 						/>
 					</View>
 					<Text style={styles.desc}>
@@ -166,12 +166,12 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 	},
 	buttonActive: {
-		backgroundColor: demoTint(demoTheme.colors.indigo, '14'),
-		borderColor: demoTint(demoTheme.colors.indigo, '30'),
+		backgroundColor: demoTheme.colors.surfaceMuted,
+		borderColor: demoTheme.colors.line,
 	},
 	buttonPrimary: {
-		backgroundColor: demoTheme.colors.indigo,
-		borderColor: demoTheme.colors.indigo,
+		backgroundColor: demoTheme.colors.accent,
+		borderColor: demoTheme.colors.accent,
 	},
 	pressed: {
 		opacity: 0.8,
@@ -179,10 +179,10 @@ const styles = StyleSheet.create({
 	buttonText: {
 		color: demoTheme.colors.muted,
 		fontSize: 13,
-		fontWeight: '700',
+		fontWeight: '600',
 	},
 	buttonTextActive: {
-		color: demoTheme.colors.indigo,
+		color: demoTheme.colors.text,
 	},
 	buttonTextPrimary: {
 		color: '#FFFFFF',

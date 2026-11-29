@@ -30,8 +30,8 @@ interface DemoIconProps {
 export function DemoIcon({
 	name,
 	size = 20,
-	color = '#0F172A',
-	strokeWidth = 1.9,
+	color = '#18181B',
+	strokeWidth = 1.8,
 }: DemoIconProps) {
 	const common = {
 		stroke: color,

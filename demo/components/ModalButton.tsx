@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 	},
 	pressed: {
-		backgroundColor: '#F8FAFC',
+		backgroundColor: '#F4F2ED',
 	},
 	text: {
 		fontSize: 16,

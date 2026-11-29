@@ -1,9 +1,9 @@
 import { withNavigationItem } from 'hybrid-navigation';
 import React from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import PagerView from 'react-native-pager-view';
 import TabBar from '../../components/TabBar';
-import { DemoSafeAreaView } from '../../components/DemoKit';
+import { DemoSafeAreaView, DemoTopBar } from '../../components/DemoKit';
 import usePagerView from '../../components/usePagerView';
 import PullRefreshScrollView from '../PullRefreshScrollView';
 import PullRefreshWebView from '../PullRefreshWebView';
@@ -28,6 +28,7 @@ export function PullRefreshPagerView() {
 
 	return (
 		<DemoSafeAreaView edges={['top']} style={styles.container}>
+			<DemoTopBar title="PagerView + PullRefresh" subtitle="横向分页与纵向刷新" />
 			<TabBar
 				tabs={pages}
 				onTabPress={setPage}

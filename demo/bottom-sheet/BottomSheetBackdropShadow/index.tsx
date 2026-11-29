@@ -5,7 +5,7 @@ import BottomSheet, { BottomSheetOnSlideEvent } from '@sdcx/bottom-sheet';
 import { withNavigationItem } from 'hybrid-navigation';
 import DropShadow from 'react-native-drop-shadow';
 import PrimaryButton from '../../components/PrimaryButton';
-import { useToast } from 'react-native-toast-hybrid';
+import { useToast } from '../../overlay/Toast';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DemoPanel, DemoTopBar, demoTheme } from '../../components/DemoKit';
 

@@ -10,7 +10,7 @@ import { ScrollViewPage } from '../../components/ScrollViewPage';
 import { WebViewPage } from '../../components/WebViewPage';
 import Contacts from '../../components/contacts/Contacts';
 import ContactsSectionList from '../../components/contacts/ContactsSectionList';
-import { DemoSafeAreaView, DemoTopBar } from '../../components/DemoKit';
+import { DemoSafeAreaView, DemoTopBar, demoTheme } from '../../components/DemoKit';
 
 const AnimatedPagerView = Animated.createAnimatedComponent<typeof PagerView>(PagerView);
 
@@ -45,7 +45,7 @@ export function PullRefreshNestedScrollPagerView() {
 				<NestedScrollView style={styles.coordinator}>
 					<NestedScrollViewHeader stickyHeaderBeginIndex={1}>
 						<Image
-							source={require('assets/cover.webp')}
+							source={require('assets/cover.jpg')}
 							style={styles.image}
 							resizeMode="cover"
 						/>
@@ -87,21 +87,11 @@ const styles = StyleSheet.create({
 	},
 	coordinator: {
 		flex: 1,
-		backgroundColor: '#fff',
-	},
-	content: {
-		backgroundColor: '#0000FF',
-		justifyContent: 'center',
-		alignItems: 'center',
+		backgroundColor: demoTheme.colors.background,
 	},
 	image: {
 		height: 160,
 		width: '100%',
-	},
-	text: {
-		paddingVertical: 20,
-		fontSize: 18,
-		color: '#FFFFFF',
 	},
 });
 

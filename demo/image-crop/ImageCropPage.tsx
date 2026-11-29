@@ -49,7 +49,7 @@ function ImageCropPage({ fileUri, cropStyle, objectRect, navigator }: Props) {
 			<SafeAreaView edges={['bottom']} style={styles.actionBar}>
 				<DemoButton
 					title="确认裁剪"
-					accentColor={demoTheme.colors.rose}
+					accentColor={demoTheme.colors.brand}
 					onPress={handleCropPress}
 				/>
 			</SafeAreaView>
@@ -64,10 +64,10 @@ export default withNavigationItem({
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: '#090D16',
+		backgroundColor: '#111216',
 	},
 	topSafeArea: {
-		backgroundColor: '#090D16',
+		backgroundColor: '#111216',
 	},
 	cropView: {
 		flex: 1,
@@ -76,8 +76,8 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 18,
 		paddingTop: 14,
 		paddingBottom: 14,
-		backgroundColor: '#0F172A',
+		backgroundColor: '#181A20',
 		borderTopWidth: StyleSheet.hairlineWidth,
-		borderTopColor: 'rgba(255, 255, 255, 0.12)',
+		borderTopColor: 'rgba(255, 255, 255, 0.1)',
 	},
 });

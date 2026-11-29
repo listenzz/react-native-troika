@@ -12,7 +12,7 @@ jest.mock('hybrid-navigation', () => ({
 jest.mock('react-native-safe-area-context', () => ({
 	useSafeAreaInsets: () => ({ top: 0, bottom: 34 }),
 }));
-jest.mock('react-native-toast-hybrid', () => ({
+jest.mock('../../overlay/Toast', () => ({
 	useToast: () => ({ text: jest.fn(), loading: jest.fn(), hide: jest.fn() }),
 }));
 

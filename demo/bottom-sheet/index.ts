@@ -8,6 +8,7 @@ import BottomSheetPagerView from './BottomSheetPagerView';
 import BottomSheetBackdropShadow from './BottomSheetBackdropShadow';
 import TextInputBottomSheet from './TextInputBottomSheet';
 import BottomSheetSwipePager from './BottomSheetSwipePager';
+import BottomSheetCoordination from './BottomSheetCoordination';
 
 export function registerBottomSheetComponent() {
 	Navigation.registerComponent('BottomSheet', () => Home);
@@ -21,4 +22,5 @@ export function registerBottomSheetComponent() {
 	Navigation.registerComponent('BottomSheetSwipePager', () => BottomSheetSwipePager);
 	Navigation.registerComponent('BottomSheetBackdropShadow', () => BottomSheetBackdropShadow);
 	Navigation.registerComponent('TextInputBottomSheet', () => TextInputBottomSheet);
+	Navigation.registerComponent('BottomSheetCoordination', () => BottomSheetCoordination);
 }

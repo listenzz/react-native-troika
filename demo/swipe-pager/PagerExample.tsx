@@ -64,7 +64,6 @@ export default function PagerExample({ variant }: { variant: 'cards' | 'pages' }
 				/>
 				<DemoButton
 					title="下一页"
-					accentColor={demoTheme.colors.violet}
 					disabled={index === pageCount - 1}
 					style={styles.button}
 					onPress={() => setIndex(current => Math.min(pageCount - 1, current + 1))}

@@ -1,23 +1,36 @@
 import { StyleSheet } from 'react-native';
+import { demoTheme } from '../../../components/demoTheme';
 
 const container = {
-	borderRadius: 10,
-	padding: 10,
-	margin: 10,
-	marginVertical: 5,
+	maxWidth: '78%' as const,
+	borderRadius: 16,
+	paddingHorizontal: 14,
+	paddingVertical: 10,
+	marginHorizontal: 14,
+	marginVertical: 4,
 };
+
 export default StyleSheet.create({
 	senderContainer: {
 		alignSelf: 'flex-end',
-		backgroundColor: '#e0e0e0',
+		backgroundColor: demoTheme.colors.accent,
+		borderBottomRightRadius: 4,
 		...container,
 	},
 	recipientContainer: {
 		alignSelf: 'flex-start',
-		backgroundColor: '#50FF00',
+		backgroundColor: demoTheme.colors.surface,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: demoTheme.colors.line,
+		borderBottomLeftRadius: 4,
 		...container,
 	},
 	message: {
-		color: '#000000',
+		color: demoTheme.colors.text,
+		fontSize: 15,
+		lineHeight: 21,
+	},
+	senderMessage: {
+		color: '#FFFFFF',
 	},
 });
