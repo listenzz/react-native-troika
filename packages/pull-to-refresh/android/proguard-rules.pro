@@ -1,1 +1,1 @@
--keepnames class androidx.viewpager2.widget.ViewPager2*
+# No custom ProGuard rules required.

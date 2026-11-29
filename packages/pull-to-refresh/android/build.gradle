@@ -43,6 +43,5 @@ repositories {
 
 dependencies {
 	implementation 'com.facebook.react:react-native:+'
-	implementation 'io.github.scwang90:refresh-layout-kernel:3.0.0-alpha'
-
+	implementation project(':sdcx_coordination')
 }

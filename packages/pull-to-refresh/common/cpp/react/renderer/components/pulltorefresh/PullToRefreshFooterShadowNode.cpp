@@ -16,8 +16,7 @@ void PullToRefreshFooterShadowNode::adjustLayoutWithState() {
 	auto state =
 		  std::static_pointer_cast<const PullToRefreshFooterShadowNode::ConcreteState>(
 			  getState());
-	auto stateData = state->getData();
-	auto height = stateData.contentHeight;
+	auto height = state ? state->getData().contentHeight : 0.0;
 	
 	yoga::Style adjustedStyle = getConcreteProps().yogaStyle;
 	adjustedStyle.setPositionType(yoga::PositionType::Absolute);

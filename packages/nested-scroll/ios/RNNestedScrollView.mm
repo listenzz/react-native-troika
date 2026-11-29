@@ -1,5 +1,6 @@
 #import "RNNestedScrollView.h"
 #import "RNNestedScrollViewHeader.h"
+#import <SDCXCoordination/SDCXScrollCoordination.h>
 
 #import <react/renderer/components/nestedscrollview/NestedScrollViewComponentDescriptor.h>
 #import <react/renderer/components/nestedscrollview/EventEmitters.h>
@@ -61,10 +62,31 @@ using namespace facebook::react;
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
-	if (gestureRecognizer == self.panGestureRecognizer && otherGestureRecognizer == self.target.panGestureRecognizer) {
-		return YES;
+	if (gestureRecognizer == self.panGestureRecognizer) {
+		if (otherGestureRecognizer == self.target.panGestureRecognizer) {
+			return YES;
+		}
+		UIView *otherView = otherGestureRecognizer.view;
+		if (self.target != nil
+			&& otherView != nil
+			&& self.scrollingChild != nil
+			&& [otherView isDescendantOfView:self.scrollingChild]
+			&& ([self.target isDescendantOfView:otherView] || [otherView isDescendantOfView:self.target])
+			&& ![otherGestureRecognizer isKindOfClass:[UIScreenEdgePanGestureRecognizer class]]
+			&& ![otherGestureRecognizer isKindOfClass:[UITapGestureRecognizer class]]
+			&& ![otherGestureRecognizer isKindOfClass:[UILongPressGestureRecognizer class]]
+			&& ![otherGestureRecognizer isKindOfClass:[UISwipeGestureRecognizer class]]
+			&& ![otherGestureRecognizer isKindOfClass:[UIPinchGestureRecognizer class]]
+			&& ![otherGestureRecognizer isKindOfClass:[UIRotationGestureRecognizer class]]) {
+			if ([otherView isKindOfClass:[UIScrollView class]] && [self isHorizontal:(UIScrollView *)otherView]) {
+				return NO;
+			}
+			if (SDCXViewGestureClaimPolicy(otherView) == SDCXGestureClaimPolicyExclusiveVertical) {
+				return NO;
+			}
+			return YES;
+		}
 	}
-
 	return NO;
 }
 
@@ -95,6 +117,10 @@ using namespace facebook::react;
 	if (gestureRecognizer != self.panGestureRecognizer) {
 		return YES;
 	}
+
+	if (SDCXIsTouchInsideExclusiveVertical(self, touch.view)) {
+		return NO;
+	}
 	
 	if (self.target) {
 		[self.target removeObserver:self.superview forKeyPath:@"contentOffset"];
@@ -104,6 +130,9 @@ using namespace facebook::react;
 	UIView *touchView = touch.view;
    
 	while (touchView != nil && [touchView isDescendantOfView:self.scrollingChild]) {
+		if (SDCXViewGestureClaimPolicy(touchView) == SDCXGestureClaimPolicyExclusiveVertical) {
+			break;
+		}
 		if ([touchView isKindOfClass:[UIScrollView class]]) {
 			UIScrollView *scrollView = (UIScrollView *)touchView;
 			if (![self isHorizontal:scrollView]) {
@@ -139,39 +168,13 @@ using namespace facebook::react;
 }
 
 - (void)cacheRootView {
-	if (_reactRootView) {
-		return;
-	}
-	
-	UIView *v = self;
-	while (v) {
-		if ([NSStringFromClass([v class]) isEqualToString:@"RCTSurfaceView"]) {
-			_reactRootView = v;
-			return;
-		}
-		v = v.superview;
+	if (_reactRootView == nil) {
+		_reactRootView = SDCXFindReactSurfaceView(self);
 	}
 }
 
 - (void)cancelRootViewTouches {
-	if (!_reactRootView) {
-		return;
-	}
-	[self cancelTouchesInView:_reactRootView];
-}
-
-- (void)cancelTouchesInView:(UIView *)view {
-	NSArray<UIGestureRecognizer *> *gestureRecognizers = view.gestureRecognizers;
-	if (gestureRecognizers.count > 0) {
-		for (UIGestureRecognizer *gr in gestureRecognizers) {
-			Class surfaceTouchHandlerClass = NSClassFromString(@"RCTSurfaceTouchHandler");
-			if (surfaceTouchHandlerClass && [gr isKindOfClass:surfaceTouchHandlerClass]) {
-				gr.enabled = NO;
-				gr.enabled = YES;
-				continue;
-			}
-		}
-	}
+	SDCXCancelReactSurfaceTouches(_reactRootView);
 }
 
 - (BOOL)isHorizontal:(UIScrollView *)scrollView {
@@ -182,7 +185,7 @@ using namespace facebook::react;
 
 #pragma mark - RNNestedScrollView
 
-@interface RNNestedScrollView () <UIScrollViewDelegate>
+@interface RNNestedScrollView () <UIScrollViewDelegate, RCTNestedScrollViewViewProtocol, SDCXScrollableComposite, SDCXOverscrollObserver>
 
 @property(nonatomic, strong) RNMainScrollView *main;
 @property(nonatomic, strong) RNNestedScrollViewHeader *header;
@@ -195,6 +198,9 @@ using namespace facebook::react;
 @implementation RNNestedScrollView {
 	NestedScrollViewShadowNode::ConcreteState::Shared _state;
 	CGFloat _contentHeight;
+	SDCXOverscrollOwnership _ancestorOverscrollOwnership;
+	BOOL _ancestorOverscrollHandledExternally;
+	BOOL _scrollingToTop;
 }
 
 // Needed because of this: https://github.com/facebook/react-native/pull/37274
@@ -259,6 +265,24 @@ using namespace facebook::react;
 	self.main.bounces = bounces;
 }
 
+- (void)didMoveToSuperview {
+	[super didMoveToSuperview];
+	[self refreshAncestorOverscrollOwnership];
+}
+
+- (void)didMoveToWindow {
+	[super didMoveToWindow];
+	[self refreshAncestorOverscrollOwnership];
+}
+
+- (void)handleCommand:(const NSString *)commandName args:(const NSArray *)args {
+	RCTNestedScrollViewHandleCommand(self, commandName, args);
+}
+
+- (void)scrollToTop:(BOOL)animated {
+	[self sdcx_scrollToTopAnimated:animated];
+}
+
 - (UIView *)betterHitTest:(CGPoint)point withEvent:(UIEvent *)event {
 	if (!self.userInteractionEnabled || self.hidden || self.alpha < 0.01) {
 		return nil;
@@ -287,41 +311,84 @@ using namespace facebook::react;
 	return [self.header maxScrollRange];
 }
 
-- (BOOL)hasPullToRefreshFooter {
-	static Class footerClass = nil;
-	static dispatch_once_t onceToken;
-	dispatch_once(&onceToken, ^{
-		footerClass = NSClassFromString(@"RNPullToRefreshFooter");
-	});
-	if (!footerClass) {
+- (void)refreshAncestorOverscrollOwnership {
+	BOOL handledExternally = NO;
+	_ancestorOverscrollOwnership = SDCXFindAncestorOverscrollOwnership(self, &handledExternally);
+	_ancestorOverscrollHandledExternally = handledExternally;
+
+	if (![self allowsMainBottomOverscroll] && gt(self.main.contentOffset.y, [self headerScrollRange])) {
+		self.main.contentOffset = CGPointMake(0, [self headerScrollRange]);
+		_lastOffsetY = self.main.contentOffset.y;
+		[self _updateStateWithContentOffset];
+	}
+}
+
+- (BOOL)allowsMainTopOverscroll {
+	if (_ancestorOverscrollHandledExternally) {
 		return NO;
 	}
-	for (UIView *subview in self.main.subviews) {
-		if ([subview isKindOfClass:footerClass]) {
-			return YES;
-		}
+	return self.main.bounces || ((_ancestorOverscrollOwnership & SDCXOverscrollOwnershipTop) != 0);
+}
+
+- (BOOL)allowsMainBottomOverscroll {
+	if (_ancestorOverscrollHandledExternally) {
+		return NO;
 	}
-	return NO;
+	return (_ancestorOverscrollOwnership & SDCXOverscrollOwnershipBottom) != 0;
+}
+
+- (void)scrollViewWillBeginDragging:(UIScrollView *)scrollView {
+	_scrollingToTop = NO;
+	[self refreshAncestorOverscrollOwnership];
+}
+
+- (void)scrollViewDidEndScrollingAnimation:(UIScrollView *)scrollView {
+	_scrollingToTop = NO;
+	_lastOffsetY = scrollView.contentOffset.y;
+	[self _updateStateWithContentOffset];
 }
 
 // main scrollView
 - (void)scrollViewDidScroll:(UIScrollView *)main {
 	CGFloat newOffset = main.contentOffset.y;
+	if (_scrollingToTop) {
+		if (!gt(newOffset, -main.contentInset.top)) {
+			_scrollingToTop = NO;
+		}
+		_lastOffsetY = newOffset;
+		[self _updateStateWithContentOffset];
+		return;
+	}
+
 	CGFloat dy = _lastOffsetY - newOffset;
+	BOOL allowsTopOverscroll = [self allowsMainTopOverscroll];
+	BOOL allowsBottomOverscroll = [self allowsMainBottomOverscroll];
 	
 	UIScrollView *target = self.main.target;
 	if (target == nil) {
-		if (dy < 0 && gt(newOffset, [self headerScrollRange])) {
+		if (dy < 0 && !allowsBottomOverscroll && gt(newOffset, [self headerScrollRange])) {
 			main.contentOffset = CGPointMake(0, self.headerScrollRange);
+			_lastOffsetY = main.contentOffset.y;
+			return;
+		}
+		if (dy > 0 && !allowsTopOverscroll && lt(newOffset, 0)) {
+			main.contentOffset = CGPointMake(0, 0);
 			_lastOffsetY = main.contentOffset.y;
 			return;
 		}
 		_lastOffsetY = main.contentOffset.y;
 		return;
 	}
+
+	CGFloat targetMaxY = fmax(0, target.contentSize.height - target.frame.size.height);
 	
 	// 向下，main 下拉刷新
 	if (dy > 0 && target.contentOffset.y < 0) {
+			if (!allowsTopOverscroll && lt(newOffset, 0)) {
+				main.contentOffset = CGPointMake(0, 0);
+				_lastOffsetY = main.contentOffset.y;
+				return;
+			}
 		_lastOffsetY = newOffset;
 		return;
 	}
@@ -338,6 +405,12 @@ using namespace facebook::react;
 		main.contentOffset = CGPointMake(0, _lastOffsetY);
 		return;
 	}
+
+	if (dy > 0 && !allowsTopOverscroll && lt(newOffset, 0)) {
+		main.contentOffset = CGPointMake(0, 0);
+		_lastOffsetY = main.contentOffset.y;
+		return;
+	}
 	
 	// 向上，target 优先取消下拉刷新，main 保持不变
 	if (dy < 0 && target.contentOffset.y < 0) {
@@ -346,7 +419,7 @@ using namespace facebook::react;
 	}
 	
 	// 向上，target 可向上，main 保持 sticky
-	if (dy < 0 && gt(newOffset, [self headerScrollRange]) && (![self hasPullToRefreshFooter] || lt(target.contentOffset.y, target.contentSize.height - target.frame.size.height))) {
+	if (dy < 0 && gt(newOffset, [self headerScrollRange]) && (!allowsBottomOverscroll || lt(target.contentOffset.y, targetMaxY))) {
 		main.contentOffset = CGPointMake(0, self.headerScrollRange);
 		_lastOffsetY = main.contentOffset.y;
 		return;
@@ -379,7 +452,7 @@ using namespace facebook::react;
 
 // target scrollView
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(UIScrollView *)target change:(NSDictionary<NSKeyValueChangeKey,id> *)change context:(void *)context{
-	if (_nextReturn) {
+	if (_nextReturn || _scrollingToTop) {
 		_nextReturn = false;
 		return;
 	}
@@ -392,6 +465,9 @@ using namespace facebook::react;
 	CGFloat newY = [change[@"new"] CGPointValue].y;
 	CGFloat oldY = [change[@"old"] CGPointValue].y;
 	CGFloat dy = oldY - newY;
+	CGFloat targetMaxY = fmax(0, target.contentSize.height - target.frame.size.height);
+	BOOL allowsTopOverscroll = [self allowsMainTopOverscroll];
+	BOOL allowsBottomOverscroll = [self allowsMainBottomOverscroll];
 	
 	// 向上
 	if (dy < 0) {
@@ -402,9 +478,9 @@ using namespace facebook::react;
 			return;
 		}
 		
-		if (main.bounces && gt(main.contentOffset.y, self.headerScrollRange) && gt(target.contentOffset.y, target.contentSize.height - target.frame.size.height)) {
+		if (allowsBottomOverscroll && main.bounces && gt(main.contentOffset.y, self.headerScrollRange) && gt(target.contentOffset.y, targetMaxY)) {
 			_nextReturn = true;
-			target.contentOffset = CGPointMake(0,  target.contentSize.height - target.frame.size.height);
+			target.contentOffset = CGPointMake(0, targetMaxY);
 			return;
 		}
 	}
@@ -412,13 +488,13 @@ using namespace facebook::react;
 	//向下
 	if (dy > 0) {
 		// main 可向下，target 归位
-		if((main.contentOffset.y > 0 || main.bounces) && target.contentOffset.y < 0){
+		if ((main.contentOffset.y > 0 || allowsTopOverscroll) && target.contentOffset.y < 0) {
 			_nextReturn = true;
 			target.contentOffset = CGPointMake(0, 0);
 			return;
 		}
 		
-		if (main.bounces && gt(main.contentOffset.y, self.headerScrollRange) && gt(oldY, target.contentSize.height - target.frame.size.height)) {
+		if (allowsBottomOverscroll && main.bounces && gt(main.contentOffset.y, self.headerScrollRange) && gt(oldY, targetMaxY)) {
 			_nextReturn = true;
 			target.contentOffset = CGPointMake(0, oldY);
 		}
@@ -481,6 +557,132 @@ using namespace facebook::react;
 
 static BOOL _CGSizeValid(CGSize size) {
 	return size.width > 0 && size.height > 0;
+}
+
+#pragma mark - SDCXScrollableComposite & SDCXOverscrollObserver
+
+- (void)sdcx_ancestorOverscrollOwnershipDidChange {
+	[self refreshAncestorOverscrollOwnership];
+}
+
+- (nullable UIScrollView *)sdcx_activeScrollView {
+	if (SDCXIsViewVisibleInViewport(self, self.main.target)) {
+		return self.main.target;
+	}
+	return SDCXFindVisibleVerticalScrollView(self, self.main.scrollingChild);
+}
+
+- (BOOL)sdcx_canScrollVertically:(NSInteger)direction {
+	UIScrollView *active = [self sdcx_activeScrollView];
+	if (direction < 0) {
+		if (gt(self.main.contentOffset.y, 0)) {
+			return YES;
+		}
+		return active != nil && gt(active.contentOffset.y, SDCXScrollViewMinOffsetY(active));
+	}
+	if (direction > 0) {
+		if (lt(self.main.contentOffset.y, [self headerScrollRange])) {
+			return YES;
+		}
+		if (active == nil) {
+			return NO;
+		}
+		return lt(active.contentOffset.y, SDCXScrollViewMaxOffsetY(active));
+	}
+	return NO;
+}
+
+- (BOOL)sdcx_isContentFillViewport {
+	if (gt([self headerScrollRange], 0)) {
+		return YES;
+	}
+	UIScrollView *active = [self sdcx_activeScrollView];
+	if (!active) {
+		return NO;
+	}
+	UIEdgeInsets activeInsets = SDCXScrollViewEffectiveInset(active);
+	CGFloat totalHeight = activeInsets.top + active.contentSize.height + activeInsets.bottom;
+	return !lt(totalHeight, active.bounds.size.height);
+}
+
+- (void)sdcx_scrollToTopAnimated:(BOOL)animated {
+	UIScrollView *active = [self sdcx_activeScrollView];
+	CGFloat mainTopY = SDCXScrollViewMinOffsetY(self.main);
+	CGFloat activeTopY = active != nil ? SDCXScrollViewMinOffsetY(active) : 0.0;
+	BOOL mainNeedsScroll = gt(self.main.contentOffset.y, mainTopY);
+
+	if (animated) {
+		_scrollingToTop = mainNeedsScroll;
+		if (active != nil) {
+			CGPoint activeTop = CGPointMake(active.contentOffset.x, activeTopY);
+			[active setContentOffset:activeTop animated:YES];
+		}
+		if (mainNeedsScroll) {
+			[self.main setContentOffset:CGPointMake(0, mainTopY) animated:YES];
+		}
+		return;
+	}
+
+	_scrollingToTop = YES;
+	if (active != nil) {
+		CGPoint activeTop = CGPointMake(active.contentOffset.x, activeTopY);
+		[active setContentOffset:activeTop animated:NO];
+	}
+	[self.main setContentOffset:CGPointMake(0, mainTopY) animated:NO];
+	_scrollingToTop = NO;
+	_lastOffsetY = self.main.contentOffset.y;
+	[self _updateStateWithContentOffset];
+}
+
+- (CGFloat)sdcx_ensureViewVisible:(UIView *)targetView extraBottom:(CGFloat)extraBottom animated:(BOOL)animated {
+	if (targetView == nil || ![targetView isDescendantOfView:self]) {
+		return 0.0;
+	}
+	CGRect targetInSelf = [targetView convertRect:targetView.bounds toView:self];
+	CGFloat needed = CGRectGetMaxY(targetInSelf) + extraBottom - CGRectGetHeight(self.bounds);
+	if (needed <= 0.5) {
+		return 0.0;
+	}
+
+	CGFloat totalMoved = 0.0;
+	CGFloat headerRange = [self headerScrollRange];
+	CGFloat availableMain = fmax(0.0, headerRange - self.main.contentOffset.y);
+	CGFloat mainDelta = fmin(needed, availableMain);
+	if (mainDelta > 0.5) {
+		_scrollingToTop = YES;
+		CGPoint nextMainOffset = CGPointMake(self.main.contentOffset.x, self.main.contentOffset.y + mainDelta);
+		[self.main setContentOffset:nextMainOffset animated:animated];
+		if (!animated) {
+			_scrollingToTop = NO;
+			_lastOffsetY = self.main.contentOffset.y;
+			[self _updateStateWithContentOffset];
+		}
+		totalMoved += mainDelta;
+	}
+
+	CGFloat remaining = needed - totalMoved;
+	if (remaining > 0.5 && self.main.scrollingChild != nil) {
+		UIView *coordinator = SDCXFindOutermostEnsureVisibleAncestor(targetView, self);
+		if (coordinator != nil) {
+			BOOL childHandled = NO;
+			CGFloat childMoved = SDCXViewEnsureVisible(coordinator, targetView, extraBottom, animated, &childHandled);
+			if (childHandled) {
+				totalMoved += childMoved;
+				return totalMoved;
+			}
+		}
+		UIScrollView *scrollView = SDCXFindVerticalScrollViewAncestor(targetView, self.main);
+		if (scrollView != nil) {
+			CGFloat availableInner = fmax(0.0, SDCXScrollViewMaxOffsetY(scrollView) - scrollView.contentOffset.y);
+			CGFloat innerDelta = fmin(remaining, availableInner);
+			if (innerDelta > 0.5) {
+				CGPoint nextInnerOffset = CGPointMake(scrollView.contentOffset.x, scrollView.contentOffset.y + innerDelta);
+				[scrollView setContentOffset:nextInnerOffset animated:animated];
+				totalMoved += innerDelta;
+			}
+		}
+	}
+	return totalMoved;
 }
 
 @end

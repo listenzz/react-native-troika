@@ -24,7 +24,7 @@ public:
   	PullToRefreshFooterState(
       	PullToRefreshFooterState const &previousState,
       	folly::dynamic data):
-			contentHeight(data["contentHeight"].getDouble()){};
+			contentHeight(data.getDefault("contentHeight", previousState.contentHeight).asDouble()){};
 #endif
 
   	double contentHeight{};

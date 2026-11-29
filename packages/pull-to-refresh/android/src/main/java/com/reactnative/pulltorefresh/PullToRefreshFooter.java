@@ -1,168 +1,174 @@
 package com.reactnative.pulltorefresh;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
-import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
+import com.facebook.react.bridge.Arguments;
+import com.facebook.react.bridge.ReadableMap;
+import com.facebook.react.bridge.WritableMap;
+import com.facebook.react.uimanager.PixelUtil;
 import com.facebook.react.uimanager.PointerEvents;
+import com.facebook.react.uimanager.StateWrapper;
 import com.facebook.react.views.view.ReactViewGroup;
-import com.scwang.smart.refresh.layout.api.RefreshFooter;
-import com.scwang.smart.refresh.layout.api.RefreshKernel;
-import com.scwang.smart.refresh.layout.api.RefreshLayout;
-import com.scwang.smart.refresh.layout.constant.RefreshState;
-import com.scwang.smart.refresh.layout.constant.SpinnerStyle;
 
-@SuppressLint("RestrictedApi")
-public class PullToRefreshFooter extends ReactViewGroup implements RefreshFooter {
-	private RefreshKernel mRefreshKernel;
-	private OnRefreshChangeListener onRefreshChangeListener;
-	private boolean mIsLoadingMore = false;
-	private boolean mEnableAutoloadMore = true;
+import java.lang.ref.WeakReference;
+
+public class PullToRefreshFooter extends ReactViewGroup {
+	@Nullable
+	private WeakReference<RefreshHost> mHostRef;
+	@Nullable
+	private StateWrapper mStateWrapper;
+	@Nullable
+	private OnRefreshChangeListener mOnRefreshChangeListener;
+
+	private boolean mRefreshingRequested = false;
 	private boolean mNoMoreData = false;
-
-	public void setOnRefreshHeaderChangeListener(OnRefreshChangeListener onRefreshChangeListener) {
-		this.onRefreshChangeListener = onRefreshChangeListener;
-	}
+	private boolean mManual = false;
+	private PullToRefreshState mState = PullToRefreshState.Idle;
+	private int mLastReportedOffsetPx = -1;
+	private int mPendingContainerHeightPx = -1;
+	private int mReportedContainerHeightPx = -1;
 
 	public PullToRefreshFooter(Context context) {
 		super(context);
+		setVisibility(INVISIBLE);
 	}
 
+	public void setOnRefreshChangeListener(@Nullable OnRefreshChangeListener listener) {
+		mOnRefreshChangeListener = listener;
+	}
 
-	@Override
-	protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-		int measureMode = MeasureSpec.getMode(heightMeasureSpec);
-		if (measureMode == MeasureSpec.AT_MOST) {
-			heightMeasureSpec = MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.EXACTLY);
+	public void setStateWrapper(@Nullable StateWrapper stateWrapper) {
+		mStateWrapper = stateWrapper;
+		if (stateWrapper == null) {
+			mReportedContainerHeightPx = -1;
+			return;
 		}
-		super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-		if (getParent() instanceof PullToRefresh && mRefreshKernel == null) {
-			PullToRefresh refreshLayout = (PullToRefresh) getParent();
-			int h = MeasureSpec.getSize(heightMeasureSpec);
-			refreshLayout.setFooterHeightPx(h);
+		if (mPendingContainerHeightPx > 0) {
+			ReadableMap currentState = stateWrapper.getStateData();
+			if (currentState != null && currentState.hasKey("contentHeight")) {
+				double stateDip = currentState.getDouble("contentHeight");
+				double localDip = PixelUtil.toDIPFromPixel(mPendingContainerHeightPx);
+				if (Math.abs(stateDip - localDip) < 0.1) {
+					mReportedContainerHeightPx = mPendingContainerHeightPx;
+					return;
+				}
+			}
+			mReportedContainerHeightPx = -1;
+			updateContainerHeight(mPendingContainerHeightPx);
 		}
 	}
 
-	public void setLoadingMore(boolean loadingMore) {
-		mIsLoadingMore = loadingMore;
-		if (loadingMore) {
-			beginLoadMore();
-		} else {
-			finishLoadMore();
+	public void setRefreshing(boolean refreshing) {
+		mRefreshingRequested = refreshing;
+		RefreshHost host = getHost();
+		if (host != null) {
+			host.onFooterRefreshingRequested(refreshing);
 		}
 	}
 
-	@Override
-	public boolean setNoMoreData(boolean noMoreData) {
+	public void setNoMoreData(boolean noMoreData) {
 		mNoMoreData = noMoreData;
-		if (mRefreshKernel != null) {
-			mRefreshKernel.getRefreshLayout().setNoMoreData(noMoreData);
-			return noMoreData;
-		}
-		return false;
-	}
-
-	public void setAutoLoadMore(boolean enable) {
-		mEnableAutoloadMore = enable;
-		if (mRefreshKernel != null) {
-			mRefreshKernel.getRefreshLayout().setEnableAutoLoadMore(enable);
+		RefreshHost host = getHost();
+		if (host != null) {
+			host.onFooterNoMoreDataChanged(noMoreData);
 		}
 	}
 
-	@NonNull
-	@Override
-	public View getView() {
-		return this;
-	}
-
-	public void beginLoadMore() {
-		if (mRefreshKernel != null) {
-			RefreshState refreshState = mRefreshKernel.getRefreshLayout().getState();
-			if (!refreshState.isHeader && !refreshState.isOpening) {
-				mRefreshKernel.getRefreshLayout().autoLoadMore();
-			}
+	public void setManual(boolean manual) {
+		mManual = manual;
+		RefreshHost host = getHost();
+		if (host != null) {
+			host.onFooterManualChanged(manual);
 		}
 	}
 
-	public void finishLoadMore() {
-		if (mRefreshKernel != null) {
-			RefreshState refreshState = mRefreshKernel.getRefreshLayout().getState();
-			if (!refreshState.isHeader && !refreshState.isFinishing) {
-				mRefreshKernel.getRefreshLayout().finishLoadMore();
-			}
+	void attachHost(@NonNull RefreshHost host) {
+		mHostRef = new WeakReference<>(host);
+	}
+
+	void detachHost(@NonNull RefreshHost host) {
+		if (getHost() == host) {
+			mHostRef = null;
 		}
 	}
 
-	@NonNull
-	@Override
-	public SpinnerStyle getSpinnerStyle() {
-		return SpinnerStyle.Translate;
+	@Nullable
+	private RefreshHost getHost() {
+		return mHostRef != null ? mHostRef.get() : null;
 	}
 
-	@Override
-	public void setPrimaryColors(int... colors) {
-
+	boolean isRefreshingRequested() {
+		return mRefreshingRequested;
 	}
 
-	@Override
-	public void onInitialized(@NonNull RefreshKernel kernel, int height, int maxDragHeight) {
-		mRefreshKernel = kernel;
-		mRefreshKernel.getRefreshLayout().setOnLoadMoreListener(refreshLayout -> {
-			if (onRefreshChangeListener != null) {
-				onRefreshChangeListener.onRefresh();
-			}
-		});
-		setLoadingMore(mIsLoadingMore);
-		setAutoLoadMore(mEnableAutoloadMore);
-		setNoMoreData(mNoMoreData);
+	boolean isNoMoreData() {
+		return mNoMoreData;
 	}
 
-	@Override
-	public void onMoving(boolean isDragging, float percent, int offset, int height, int maxDragHeight) {
-		if (isDragging && onRefreshChangeListener != null) {
-			onRefreshChangeListener.onOffsetChange(offset);
+	boolean isManual() {
+		return mManual;
+	}
+
+	PullToRefreshState getFooterState() {
+		return mState;
+	}
+
+	void updateContainerHeight(int containerHeightPx) {
+		if (containerHeightPx <= 0) {
+			return;
+		}
+		mPendingContainerHeightPx = containerHeightPx;
+		if (mStateWrapper == null || containerHeightPx == mReportedContainerHeightPx) {
+			return;
+		}
+		mReportedContainerHeightPx = containerHeightPx;
+		WritableMap map = Arguments.createMap();
+		map.putDouble("contentHeight", PixelUtil.toDIPFromPixel(containerHeightPx));
+		mStateWrapper.updateState(map);
+	}
+
+	void dispatchStateChanged(@NonNull PullToRefreshState nextState) {
+		if (mState == nextState) {
+			return;
+		}
+		mState = nextState;
+		if (mOnRefreshChangeListener != null) {
+			mOnRefreshChangeListener.onStateChanged(nextState);
 		}
 	}
 
-	@Override
-	public void onReleased(@NonNull RefreshLayout refreshLayout, int height, int maxDragHeight) {
+	void dispatchRefresh() {
+		if (mOnRefreshChangeListener != null) {
+			mOnRefreshChangeListener.onRefresh();
+		}
+	}
 
+	void dispatchOffsetChanged(int offsetPx) {
+		int clamped = Math.max(0, offsetPx);
+		if (clamped == mLastReportedOffsetPx) {
+			return;
+		}
+		mLastReportedOffsetPx = clamped;
+		if (mOnRefreshChangeListener != null) {
+			mOnRefreshChangeListener.onOffsetChange(clamped);
+		}
+	}
+
+	void resetTransientState() {
+		mLastReportedOffsetPx = -1;
+		dispatchStateChanged(PullToRefreshState.Idle);
 	}
 
 	@Override
-	public void onStartAnimator(@NonNull RefreshLayout refreshLayout, int height, int maxDragHeight) {
-
-	}
-
-	@Override
-	public int onFinish(@NonNull RefreshLayout refreshLayout, boolean success) {
-		return 0;
-	}
-
-	@Override
-	public void onHorizontalDrag(float percentX, int offsetX, int offsetMax) {
-
-	}
-
-	@Override
-	public boolean isSupportHorizontalDrag() {
-		return false;
-	}
-
-	@Override
-	public boolean autoOpen(int duration, float dragRate, boolean animationOnly) {
-		return false;
-	}
-
-	@Override
-	public void onStateChanged(@NonNull RefreshLayout refreshLayout, @NonNull RefreshState oldState, @NonNull RefreshState newState) {
-		if (onRefreshChangeListener != null) {
-			PullToRefreshState oldPullToRefreshState = convertRefreshStateToPullToRefreshState(oldState);
-			PullToRefreshState newPullToRefreshState = convertRefreshStateToPullToRefreshState(newState);
-			if (newPullToRefreshState != oldPullToRefreshState) {
-				onRefreshChangeListener.onStateChanged(newPullToRefreshState);
+	protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+		super.onSizeChanged(width, height, oldWidth, oldHeight);
+		if (height != oldHeight) {
+			RefreshHost host = getHost();
+			if (host != null) {
+				host.onFooterHeightChanged(height);
 			}
 		}
 	}
@@ -170,20 +176,10 @@ public class PullToRefreshFooter extends ReactViewGroup implements RefreshFooter
 	@NonNull
 	@Override
 	public PointerEvents getPointerEvents() {
-		RefreshState refreshState = mRefreshKernel != null ? mRefreshKernel.getRefreshLayout().getState() : RefreshState.None;
-		if (refreshState.isFooter && refreshState.isOpening) {
+		RefreshHost host = getHost();
+		if (host != null && host.isFooterInteractive()) {
 			return super.getPointerEvents();
 		}
 		return PointerEvents.NONE;
-	}
-
-	private PullToRefreshState convertRefreshStateToPullToRefreshState(RefreshState state) {
-		if (state == RefreshState.ReleaseToLoad) {
-			return PullToRefreshState.Coming;
-		}
-		if (state == RefreshState.Loading || state == RefreshState.LoadReleased) {
-			return PullToRefreshState.Refreshing;
-		}
-		return PullToRefreshState.Idle;
 	}
 }

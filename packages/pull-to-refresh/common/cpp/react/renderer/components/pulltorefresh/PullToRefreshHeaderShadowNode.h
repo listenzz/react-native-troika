@@ -3,18 +3,13 @@
 #include <jsi/jsi.h>
 #include <react/renderer/components/pulltorefresh/EventEmitters.h>
 #include <react/renderer/components/pulltorefresh/Props.h>
-#include <react/renderer/components/pulltorefresh/States.h>
+#include <react/renderer/components/pulltorefresh/PullToRefreshHeaderState.h>
 #include <react/renderer/components/view/ConcreteViewShadowNode.h>
 
 namespace facebook {
 namespace react {
 
 JSI_EXPORT extern const char PullToRefreshHeaderComponentName[];
-
-
-using PullToRefreshHeaderState = StateData;
-
-
 /*
  * `ShadowNode` for <PullToRefreshHeader> component.
  */

@@ -18,5 +18,6 @@ Pod::Spec.new do |s|
   s.pod_target_xcconfig = {
     "HEADER_SEARCH_PATHS" => "\"$(PODS_TARGET_SRCROOT)/common/cpp\""
   }
+  s.dependency "SDCXCoordination"
   install_modules_dependencies(s)
 end

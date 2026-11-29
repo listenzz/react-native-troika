@@ -1,19 +1,25 @@
 #import <React/RCTViewComponentView.h>
 #import <UIKit/UIKit.h>
-
 #import <React/RCTCustomPullToRefreshViewProtocol.h>
+#import "RNPullToRefreshHost.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
 @interface RNPullToRefreshFooter : RCTViewComponentView <RCTCustomPullToRefreshViewProtocol>
 
-@property (nonatomic, readonly, getter=isRefreshing) BOOL refreshing;
+@property(nonatomic, readonly, getter=isRefreshing) BOOL refreshing;
+@property(nonatomic, readonly) BOOL refreshingRequested;
+@property(nonatomic, readonly) BOOL noMoreData;
+@property(nonatomic, readonly) BOOL manual;
+@property(nonatomic, readonly) RNRefreshState footerState;
 
-@property (nonatomic, assign) BOOL noMoreData;
-// 手动触发加载更多，设置为 NO，将自动触发加载更多，默认为 NO
-@property (nonatomic, assign) BOOL manual;
-
-@property (nonatomic, weak) UIScrollView *scrollView;
+- (void)attachHost:(id<RNPullToRefreshHost>)host;
+- (void)detachHost:(id<RNPullToRefreshHost>)host;
+- (void)updateContainerHeight:(CGFloat)containerHeight;
+- (void)dispatchStateChanged:(RNRefreshState)nextState;
+- (void)dispatchRefresh;
+- (void)dispatchOffsetChanged:(CGFloat)offset;
+- (void)resetTransientState;
 
 @end
 

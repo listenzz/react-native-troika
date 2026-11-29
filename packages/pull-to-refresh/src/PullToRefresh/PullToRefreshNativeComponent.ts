@@ -5,4 +5,6 @@ export interface NativeProps extends ViewProps {
 	requestDisallowInterceptTouchEvent?: CodegenTypes.WithDefault<boolean, true>;
 }
 
-export default codegenNativeComponent<NativeProps>('PullToRefresh') as HostComponent<NativeProps>;
+export default codegenNativeComponent<NativeProps>('PullToRefresh', {
+	interfaceOnly: true,
+}) as HostComponent<NativeProps>;

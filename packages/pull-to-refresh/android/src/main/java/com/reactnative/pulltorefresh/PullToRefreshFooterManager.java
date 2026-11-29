@@ -6,6 +6,8 @@ import androidx.annotation.Nullable;
 import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.ReadableType;
 import com.facebook.react.common.MapBuilder;
+import com.facebook.react.uimanager.ReactStylesDiffMap;
+import com.facebook.react.uimanager.StateWrapper;
 import com.facebook.react.uimanager.ThemedReactContext;
 import com.facebook.react.uimanager.UIManagerHelper;
 import com.facebook.react.uimanager.ViewGroupManager;
@@ -44,7 +46,7 @@ public class PullToRefreshFooterManager extends ViewGroupManager<PullToRefreshFo
 
 	@ReactProp(name = "refreshing")
 	public void setRefreshing(PullToRefreshFooter footer, boolean refreshing) {
-		footer.setLoadingMore(refreshing);
+		footer.setRefreshing(refreshing);
 	}
 
 	@ReactProp(name = "noMoreData")
@@ -54,7 +56,14 @@ public class PullToRefreshFooterManager extends ViewGroupManager<PullToRefreshFo
 
 	@ReactProp(name = "manual")
 	public void setManual(PullToRefreshFooter footer, boolean manual) {
-		footer.setAutoLoadMore(!manual);
+		footer.setManual(manual);
+	}
+
+	@Nullable
+	@Override
+	public Object updateState(@NonNull PullToRefreshFooter view, ReactStylesDiffMap props, StateWrapper stateWrapper) {
+		view.setStateWrapper(stateWrapper);
+		return super.updateState(view, props, stateWrapper);
 	}
 
 	@Nullable
@@ -71,7 +80,7 @@ public class PullToRefreshFooterManager extends ViewGroupManager<PullToRefreshFo
 	public void receiveCommand(@NonNull PullToRefreshFooter view, String commandId, @Nullable ReadableArray args) {
 		if ("setNativeRefreshing".equals(commandId)) {
 			if (args != null && args.getType(0) == ReadableType.Boolean) {
-				view.setLoadingMore(args.getBoolean(0));
+				view.setRefreshing(args.getBoolean(0));
 			}
 		}
 	}
@@ -80,7 +89,7 @@ public class PullToRefreshFooterManager extends ViewGroupManager<PullToRefreshFo
 	protected void addEventEmitters(@NonNull ThemedReactContext reactContext, @NonNull PullToRefreshFooter view) {
 		int surfaceId = UIManagerHelper.getSurfaceId(reactContext);
 		int viewId = view.getId();
-		view.setOnRefreshHeaderChangeListener(new OnRefreshChangeListener() {
+		view.setOnRefreshChangeListener(new OnRefreshChangeListener() {
 			@Override
 			public void onRefresh() {
 				if (reactContext.hasActiveReactInstance()) {

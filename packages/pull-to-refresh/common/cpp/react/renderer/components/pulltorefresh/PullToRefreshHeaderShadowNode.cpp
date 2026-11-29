@@ -12,7 +12,12 @@ extern const char PullToRefreshHeaderComponentName[] = "PullToRefreshHeader";
 void PullToRefreshHeaderShadowNode::adjustLayoutWithState() {
 	ensureUnsealed();
 	
-	auto height = getLayoutMetrics().frame.size.height;
+	auto state =
+		std::static_pointer_cast<const PullToRefreshHeaderShadowNode::ConcreteState>(
+			getState());
+	auto stateHeight = state ? state->getData().headerHeight : 0.0;
+	auto layoutHeight = getLayoutMetrics().frame.size.height;
+	auto height = stateHeight > 0 ? stateHeight : layoutHeight;
 	auto top = - height + getConcreteProps().progressViewOffset;
 	
 	yoga::Style adjustedStyle = getConcreteProps().yogaStyle;

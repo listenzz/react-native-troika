@@ -53,6 +53,11 @@ public class NestedScrollViewManager extends ViewGroupManager<NestedScrollView>
 
 	}
 
+	@Override
+	public void scrollToTop(NestedScrollView view, boolean animated) {
+		view.scrollToTop(animated);
+	}
+
 	@Nullable
 	@Override
 	public Object updateState(@NonNull NestedScrollView view, ReactStylesDiffMap props, StateWrapper stateWrapper) {

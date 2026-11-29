@@ -6,6 +6,8 @@ import androidx.annotation.Nullable;
 import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.ReadableType;
 import com.facebook.react.common.MapBuilder;
+import com.facebook.react.uimanager.ReactStylesDiffMap;
+import com.facebook.react.uimanager.StateWrapper;
 import com.facebook.react.uimanager.ThemedReactContext;
 import com.facebook.react.uimanager.UIManagerHelper;
 import com.facebook.react.uimanager.ViewGroupManager;
@@ -55,6 +57,13 @@ public class PullToRefreshHeaderManager extends ViewGroupManager<PullToRefreshHe
 
 	@Nullable
 	@Override
+	public Object updateState(@NonNull PullToRefreshHeader view, ReactStylesDiffMap props, StateWrapper stateWrapper) {
+		view.setStateWrapper(stateWrapper);
+		return super.updateState(view, props, stateWrapper);
+	}
+
+	@Nullable
+	@Override
 	public Map<String, Object> getExportedCustomDirectEventTypeConstants() {
 		return MapBuilder.<String, Object>builder()
 			.put(RefreshEvent.Name, MapBuilder.of("registrationName", RefreshEvent.JSEventName))
@@ -77,7 +86,7 @@ public class PullToRefreshHeaderManager extends ViewGroupManager<PullToRefreshHe
 		super.addEventEmitters(reactContext, view);
 		int surfaceId = UIManagerHelper.getSurfaceId(reactContext);
 		int viewId = view.getId();
-		view.setOnRefreshHeaderChangeListener(new OnRefreshChangeListener() {
+		view.setOnRefreshChangeListener(new OnRefreshChangeListener() {
 			@Override
 			public void onRefresh() {
 				if (reactContext.hasActiveReactInstance()) {
