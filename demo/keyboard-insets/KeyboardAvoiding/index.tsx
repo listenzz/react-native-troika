@@ -88,7 +88,7 @@ function Section({
 }
 
 function SubmitToNextInputs() {
-	const inputRefs = useRef<(TextInput | null)[]>([]);
+	const inputRefs = useRef<(React.ComponentRef<typeof TextInput> | null)[]>([]);
 	const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
 	return (

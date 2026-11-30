@@ -16,9 +16,7 @@ interface TabBarItemProps {
 	onPress?: () => void;
 	onLayout: ViewProps['onLayout'];
 	style?: StyleProp<ViewStyle>;
-	labelStyle?:
-		| Animated.WithAnimatedObject<TextStyle>
-		| Animated.WithAnimatedArray<StyleProp<TextStyle>>;
+	labelStyle?: Animated.WithAnimatedValue<StyleProp<TextStyle>>;
 }
 
 export default function TabBarItem({

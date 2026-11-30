@@ -39,7 +39,7 @@ function BottomSheet(props: BottomSheetProps) {
 		fitToContents,
 		...rest
 	} = props;
-	const { outer, inner } = splitLayoutProps(StyleSheet.flatten(style));
+	const { outer, inner } = splitLayoutProps(StyleSheet.flatten(style) ?? undefined);
 	return (
 		<BottomSheetNativeComponent
 			style={[StyleSheet.absoluteFill, outer]}

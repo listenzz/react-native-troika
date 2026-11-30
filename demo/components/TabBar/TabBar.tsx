@@ -107,7 +107,7 @@ export default function TabBar({
 }
 
 function getIndicatorWidth(indicatorStyle: StyleProp<ViewStyle>) {
-	const { width } = StyleSheet.flatten([styles.indicator, indicatorStyle]);
+	const width = StyleSheet.flatten([styles.indicator, indicatorStyle])?.width;
 	if (typeof width === 'number') {
 		return width;
 	}

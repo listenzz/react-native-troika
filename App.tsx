@@ -132,7 +132,7 @@ function HomeHeader() {
 					</View>
 				</View>
 				<View style={styles.versionBadge}>
-					<Text style={styles.versionText}>RN 0.85</Text>
+					<Text style={styles.versionText}>RN 0.88</Text>
 				</View>
 			</View>
 		</View>

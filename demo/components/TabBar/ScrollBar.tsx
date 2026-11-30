@@ -28,7 +28,7 @@ export default function ScrollBar({ style, page, children, ...props }: ScrollBar
 		setScrollBarWidth(e.nativeEvent.layout.width);
 	}, []);
 
-	const scrollRef = useRef<ScrollView>(null);
+	const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
 	useEffect(() => {
 		if (tabLayouts.length - 1 < page || contentWidth === 0 || scrollBarWidth === 0) {

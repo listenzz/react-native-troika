@@ -31,12 +31,20 @@ const ExpandingDot = ({
 		activeDotColor: activeDotColor || '#2A3080',
 	};
 
+	const interpolate = <OutputT extends number | string>(
+		config: {
+			inputRange: ReadonlyArray<number>;
+			outputRange: ReadonlyArray<OutputT>;
+			extrapolate?: 'extend' | 'identity' | 'clamp';
+		},
+	) => (scrollX instanceof Animated.Value ? scrollX.interpolate(config) : scrollX.interpolate(config));
+
 	return (
 		<View pointerEvents={'none'} style={[styles.containerStyle, containerStyle]}>
 			{data.map((_, index) => {
 				const inputRange = [(index - 1) * width, index * width, (index + 1) * width];
 
-				const colour = scrollX.interpolate({
+				const colour = interpolate({
 					inputRange,
 					outputRange: [
 						defaultProps.inActiveDotColor,
@@ -45,7 +53,7 @@ const ExpandingDot = ({
 					],
 					extrapolate: 'clamp',
 				});
-				const opacity = scrollX.interpolate({
+				const opacity = interpolate({
 					inputRange,
 					outputRange: [
 						defaultProps.inActiveDotOpacity,
@@ -54,7 +62,7 @@ const ExpandingDot = ({
 					],
 					extrapolate: 'clamp',
 				});
-				const expand = scrollX.interpolate({
+				const expand = interpolate({
 					inputRange,
 					outputRange: [
 						defaultProps.dotWidth,

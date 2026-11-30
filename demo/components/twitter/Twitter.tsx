@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, ViewabilityConfig } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { FlashList, FlashListRef } from '@shopify/flash-list';
 
 import TweetCell from './TweetCell';
@@ -19,7 +19,7 @@ const Twitter = ({ instance, CellRendererComponent }: TwitterProps) => {
 	const [noMoreData, setNoMoreData] = useState(false);
 	const remainingTweets = useRef([...tweetsData].splice(10, tweetsData.length));
 	const [tweets, setTweets] = useState([...tweetsData].splice(0, 10));
-	const viewabilityConfig = useRef<ViewabilityConfig>({
+	const viewabilityConfig = useRef({
 		waitForInteraction: true,
 		itemVisiblePercentThreshold: 50,
 		minimumViewTime: 1000,

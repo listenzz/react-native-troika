@@ -14,14 +14,15 @@ interface CellRendererProps extends ViewProps {
 }
 
 const AnimatedCellContainer = Animated.createAnimatedComponent(View);
+type ViewRef = React.ComponentRef<typeof View>;
 
-export const CustomCellRendererComponent = React.forwardRef<View, CellRendererProps>(
+export const CustomCellRendererComponent = React.forwardRef<ViewRef, CellRendererProps>(
 	(props, ref) => {
 		const { index, style, ...rest } = props;
 		const offset = useSharedValue(400);
-		const cellContainerRef = useRef<View>(null);
+		const cellContainerRef = useRef<ViewRef>(null);
 		const setRef = useCallback(
-			(node: View | null) => {
+			(node: ViewRef | null) => {
 				cellContainerRef.current = node;
 				if (typeof ref === 'function') {
 					ref(node);

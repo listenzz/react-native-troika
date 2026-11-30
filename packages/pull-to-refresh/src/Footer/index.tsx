@@ -17,15 +17,18 @@ interface NativePullToRefreshFooterProps extends ViewProps {
 	manual?: boolean;
 }
 
-type NativePullToRefreshFooterInstance = InstanceType<typeof PullToRefreshFooterNativeComponent>;
+type NativePullToRefreshFooterInstance = React.ComponentRef<
+	typeof PullToRefreshFooterNativeComponent
+>;
 
 const PullToRefreshFooterCommands = {
 	setNativeRefreshing(componentOrHandle: NativePullToRefreshFooterInstance, refreshing: boolean) {
-		UIManager.dispatchViewManagerCommand(
-			findNodeHandle(componentOrHandle),
-			'setNativeRefreshing',
-			[refreshing],
-		);
+		const node = findNodeHandle(componentOrHandle);
+		if (node != null) {
+			UIManager.dispatchViewManagerCommand(node, 'setNativeRefreshing' as unknown as number, [
+				refreshing,
+			]);
+		}
 	},
 };
 class PullToRefreshFooter extends Component<NativePullToRefreshFooterProps> {
@@ -47,7 +50,7 @@ class PullToRefreshFooter extends Component<NativePullToRefreshFooterProps> {
 		});
 	};
 
-	_setNativeRef = (ref: NativePullToRefreshFooterInstance) => {
+	_setNativeRef = (ref: NativePullToRefreshFooterInstance | null) => {
 		this._nativeRef = ref;
 	};
 

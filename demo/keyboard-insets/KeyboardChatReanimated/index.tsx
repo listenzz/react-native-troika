@@ -14,8 +14,8 @@ import { KeyboardPanel, useRekeyboard } from './useRekeyboard';
 import Reanimated from 'react-native-reanimated';
 
 function KeyboardChat() {
-	const inputRef = useRef<TextInput>(null);
-	const senderRef = useRef<View>(null);
+	const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+	const senderRef = useRef<React.ComponentRef<typeof View>>(null);
 	const bottom = useSafeAreaInsets().bottom;
 	const [activePanel, setActivePanel] = useState<KeyboardPanel | null>(null);
 

@@ -17,15 +17,18 @@ interface NativePullToRefreshHeaderProps extends ViewProps {
 	progressViewOffset?: number | undefined;
 }
 
-type NativePullToRefreshHeaderInstance = InstanceType<typeof PullToRefreshHeaderNativeComponent>;
+type NativePullToRefreshHeaderInstance = React.ComponentRef<
+	typeof PullToRefreshHeaderNativeComponent
+>;
 
 const PullToRefreshHeaderCommands = {
 	setNativeRefreshing(componentOrHandle: NativePullToRefreshHeaderInstance, refreshing: boolean) {
-		UIManager.dispatchViewManagerCommand(
-			findNodeHandle(componentOrHandle),
-			'setNativeRefreshing',
-			[refreshing],
-		);
+		const node = findNodeHandle(componentOrHandle);
+		if (node != null) {
+			UIManager.dispatchViewManagerCommand(node, 'setNativeRefreshing' as unknown as number, [
+				refreshing,
+			]);
+		}
 	},
 };
 class PullToRefreshHeader extends Component<NativePullToRefreshHeaderProps> {
@@ -47,7 +50,7 @@ class PullToRefreshHeader extends Component<NativePullToRefreshHeaderProps> {
 		});
 	};
 
-	_setNativeRef = (ref: NativePullToRefreshHeaderInstance) => {
+	_setNativeRef = (ref: NativePullToRefreshHeaderInstance | null) => {
 		this._nativeRef = ref;
 	};
 

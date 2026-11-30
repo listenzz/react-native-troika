@@ -20,7 +20,9 @@ export interface NestedScrollViewRef {
 	scrollToTop: (options?: { animated?: boolean }) => void;
 }
 
-type NativeNestedScrollViewInstance = InstanceType<typeof NestedScrollViewNativeComponent>;
+type NativeNestedScrollViewInstance = React.ComponentRef<
+	typeof NestedScrollViewNativeComponent
+>;
 
 const NestedScrollView = React.forwardRef<NestedScrollViewRef, NestedScrollViewProps>(
 	function NestedScrollView({ children, style, ...props }, ref) {

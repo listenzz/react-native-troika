@@ -14,8 +14,8 @@ import { Driver } from './driver/Driver';
 import { KeyboardDriver } from './driver/KeyboardDriver';
 
 function KeyboardChat() {
-	const inputRef = useRef<TextInput>(null);
-	const senderRef = useRef<View>(null);
+	const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+	const senderRef = useRef<React.ComponentRef<typeof View>>(null);
 
 	const bottom = useSafeAreaInsets().bottom;
 

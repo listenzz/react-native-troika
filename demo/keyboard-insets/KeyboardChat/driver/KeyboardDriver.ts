@@ -4,7 +4,7 @@ import { KeyboardState } from '@sdcx/keyboard-insets';
 import { Driver, DriverState } from './Driver';
 
 export class KeyboardDriver implements Driver {
-	constructor(private inputRef: React.RefObject<TextInput | null>) {}
+	constructor(private inputRef: React.RefObject<React.ComponentRef<typeof TextInput> | null>) {}
 	// 输入框距屏幕底部的距离
 	private senderBottom = 0;
 	private y = 0;

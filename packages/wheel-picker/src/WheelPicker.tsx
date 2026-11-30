@@ -32,7 +32,7 @@ function WheelPicker<T>(props: WheelPickerProps<T>) {
 
 	const selectedIndex = items.findIndex(v => v.value === selectedValue);
 	const _style = StyleSheet.flatten(style);
-	const _itemStyle = StyleSheet.flatten(itemStyle);
+	const _itemStyle = StyleSheet.flatten(itemStyle) ?? {};
 	const lineHeight = _itemStyle.lineHeight || 36;
 	const itemHeight =
 		_itemStyle.height && typeof _itemStyle.height === 'number' ? _itemStyle.height : lineHeight;

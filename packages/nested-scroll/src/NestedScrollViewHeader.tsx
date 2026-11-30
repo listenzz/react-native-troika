@@ -1,9 +1,9 @@
 import React from 'react';
-import { NativeScrollPoint, NativeSyntheticEvent, ViewProps } from 'react-native';
+import { NativeScrollEvent, NativeSyntheticEvent, ViewProps } from 'react-native';
 import NestedScrollViewHeaderNativeComponent from './NestedScrollViewHeaderNativeComponent';
 
 interface NestedScrollEventData {
-	contentOffset: NativeScrollPoint;
+	contentOffset: NativeScrollEvent['contentOffset'];
 }
 
 export type NestedScrollEvent = NativeSyntheticEvent<NestedScrollEventData>;
@@ -14,7 +14,7 @@ export interface NestedScrollViewHeaderProps extends ViewProps {
 	onScroll?: (event: NestedScrollEvent) => void;
 }
 
-type NativeNestedScrollViewHeaderInstance = InstanceType<
+type NativeNestedScrollViewHeaderInstance = React.ComponentRef<
 	typeof NestedScrollViewHeaderNativeComponent
 >;
 
