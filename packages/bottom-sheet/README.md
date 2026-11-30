@@ -18,10 +18,12 @@
 ## Installation
 
 ```bash
-yarn install @sdcx/bottom-sheet
+yarn add @sdcx/bottom-sheet @sdcx/coordination
 # &
-pod install
+cd ios && pod install
 ```
+
+> 注意：`1.1.0` 起本包依赖原生协同包 `@sdcx/coordination`。由于 React Native autolinking 默认仅扫描宿主工程 `package.json` 的直接依赖，请务必将 `@sdcx/coordination` 一并安装，否则 Android 将找不到 `:sdcx_coordination`、iOS `pod install` 将找不到 `SDCXCoordination`。
 
 ## Usage
 
@@ -149,6 +151,10 @@ import { BottomModal } from '../../demo/bottom-sheet/BottomModal';
 
 - `fitToContents`，是指 BottomSheet 在展开时，是否适应内容的高度，默认是 `false`。无限或虚拟化列表通常保持默认值；有限动态内容可配合 `maxHeight` 与可收缩的 ScrollView 使用。
 
+- `draggable`，是否允许通过手势拖拽和嵌套滚动接管来改变弹层位置，默认是 `true`。
+
+- `keyboardBehavior`，键盘协同模式，可选 `'none' | 'lift'`，默认 `'none'`。设为 `'lift'` 时通过 `@sdcx/coordination` 承接外层 `KeyboardInsetsView` 委派的键盘高度，无需手算 `extraHeight`；详见 [与 KeyboardInsetsView 组合](#与-keyboardinsetsview-组合) 与 [键盘协同协议](../../docs/keyboard-coordination-protocol.md)。
+
 - `contentContainerStyle`，用来设置内层视图的样式；动态内容的 `maxHeight`、圆角、背景和边框放在这里。
 
 - `requestId`，可选的原生运动请求标识，默认 `0`。需要严格等待完成的上层封装将它与 `state` 一起更新，终态事件回传同一标识。同位置的新标识也会确认完成；同一目标正在运动时更新标识不重启动画。未使用标识的旧消费者保持原接法。
@@ -157,7 +163,7 @@ import { BottomModal } from '../../demo/bottom-sheet/BottomModal';
 
 `draggable=false` 同时禁止拖拽与嵌套滚动接管。拖动中禁用会结束当前手势并回到有效目标；程序请求也会撤销旧手势身份，迟到的松手或滚动结束不能覆盖新请求。重新允许拖动后，下一次触摸正常开始。
 
-本包只处理完整 children 的原生位置、拖拽、布局与命中，不提供 header/footer/background、内容高度动画、遮罩、键盘或导航会话。内容过渡继续由上层 Reanimated 组件通过普通布局组合，无需新增运行时 peer 依赖。
+本包只处理完整 children 的原生位置、拖拽、布局与命中，不提供 header/footer/background、内容高度动画、遮罩或导航会话；滚动、手势与键盘避让协同通过 `@sdcx/coordination` 与其他 `@sdcx/*` 组件协作（详见 [滚动协同协议](../../docs/scroll-coordination-protocol.md) · [键盘协同协议](../../docs/keyboard-coordination-protocol.md)）。内容过渡继续由上层 Reanimated 组件通过普通布局组合，无需新增运行时 peer 依赖。
 
 ### 回调
 

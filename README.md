@@ -7,9 +7,22 @@
 | 版本 | RN 版本 | 新旧架构 |
 | ---- | ------- | -------- |
 | 0.x  | < 0.82  | 旧架构   |
-| 1.x  | >= 0.82 | 新架构   |
+| 1.x  | >= 0.82 | 新架构（`nested-scroll`、`pull-to-refresh`、`bottom-sheet`、`keyboard-insets` 1.1+/1.2+ 已接入 `@sdcx/coordination`） |
+| 2.x  | >= 0.82 | 新架构（`@sdcx/overlay` 2.x 升级为单常驻宿主 Surface + JS 统一浮层管理） |
+
+## 架构与协同文档
+
+- [滚动协同协议（`@sdcx/coordination`）](./docs/scroll-coordination-protocol.md)：跨包滚动、手势优先级与越界裁决契约。
+- [键盘协同协议（`@sdcx/coordination`）](./docs/keyboard-coordination-protocol.md)：`KeyboardInsetsView` 与 `BottomSheet` 的键盘避让委派契约。
+- [`@sdcx/overlay` 顶层架构设计说明](./docs/overlay-architecture.md)：单常驻宿主 Surface、分层排序、窗口指标与返回键仲裁。
 
 ## 库
+
+### [Coordination (`@sdcx/coordination`)](./packages/coordination/README.md)
+
+纯原生跨包协同契约与无状态原语包，为 `@sdcx/nested-scroll`、`@sdcx/pull-to-refresh`、`@sdcx/bottom-sheet` 与 `@sdcx/keyboard-insets` 提供编译期强类型接口和公共视图原语。
+
+> 注意：React Native autolinking 默认仅扫描宿主工程 `package.json` 的直接依赖。安装上述任一组件（`1.1+` / `1.2+`）时，请将 `@sdcx/coordination` 一并作为直接依赖安装并重新执行 `pod install` / 构建 Android。
 
 ### [NestedScrollView](./packages/nested-scroll/README.md)
 
@@ -28,6 +41,10 @@
 将 Android 的 [BottomSheetBehavior](https://developer.android.com/reference/com/google/android/material/bottomsheet/BottomSheetBehavior) 迁移到了 React Native 中，在 API 设计上也尽量和 Android 保持一致，同时支持 iOS。主要组件已支持新架构，支持 RN 0.82 及以上，已发布 1.x 版本。
 
 <img src="./packages/bottom-sheet/docs/assets/pagerview.gif" width="320">
+
+### BottomSheet 顶层协同演示
+
+进入 **BottomSheet → BottomSheet 顶层协同演示**，体验 `BottomSheet`、`NestedScrollView`、`PullToRefresh`、`WheelPicker` 与 `KeyboardInsetsView`（`keyboardBehavior="lift"`）的跨包原生协同，源码见 [BottomSheetCoordination](./demo/bottom-sheet/BottomSheetCoordination/index.tsx)。
 
 ### BottomSheet 高度过渡演示
 
@@ -63,7 +80,9 @@ KeyboardInsetsView 是一个 React Native 原生 UI 组件，用于处理软键�
 
 ### [Overlay](./packages/overlay/README.md)
 
-`Overlay` 是一个 React Native 原生 UI 基础设施，它漂浮在你的 React Native 应用之上，可用于实现 Modal, Alert, Toast, Popover, Notification, Hoverball 等顶层 UI。
+`@sdcx/overlay` 是一个 React Native 新架构原生顶层浮层基础设施（`2.x` 起采用单一常驻宿主 Surface + JS 单树分层编排），支持 `zIndex` 排序、实时窗口指标（`useOverlayMetrics`）与 Android 返回键按层级仲裁，可用于实现 Alert、Toast、全局 Loading、动态提示条与 Hoverball 等顶层 UI。
+
+进入 **Overlay → Overlay 协同与分层**，可验证多浮层 `zIndex` 排序、局部穿透、实时安全区与快速启停压测，源码见 [CoordinationScreen](./demo/overlay/CoordinationScreen.tsx)。
 
 ### [WheelPicker](./packages/wheel-picker/README.md)
 

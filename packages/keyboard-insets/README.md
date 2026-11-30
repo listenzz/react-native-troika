@@ -20,8 +20,10 @@
 ## Installation
 
 ```bash
-yarn add @sdcx/keyboard-insets
+yarn add @sdcx/keyboard-insets @sdcx/coordination
 ```
+
+> 注意：`1.1.0` 起本包依赖原生协同包 `@sdcx/coordination`。由于 React Native autolinking 默认仅扫描宿主工程 `package.json` 的直接依赖，请务必将 `@sdcx/coordination` 一并安装，否则 Android 将找不到 `:sdcx_coordination`、iOS `pod install` 将找不到 `SDCXCoordination`。
 
 ### iOS
 
@@ -176,10 +178,11 @@ function InputSheet() {
 
 如果搭配 `@sdcx/bottom-sheet`，也可以在 `BottomSheet`（或 `BottomModal`）上设置 `keyboardBehavior="lift"`（默认 `'none'` 保持原有 `translationY` 行为不变）：
 
-- `KeyboardInsetsView` 通过零强依赖的 `SDCXKeyboardCoordination` 协议发现开启 `lift` 的 `BottomSheet`，将键盘高度直接委派给 `BottomSheet` 合入可用底部区，同时把自身 `translationY` 保持为 `0`，杜绝双重避让，也无需手算底部按钮的 `extraHeight`。
+- `KeyboardInsetsView` 通过 `@sdcx/coordination` 提供的强类型 `SDCXKeyboardInsetHost` / `KeyboardInsetHost` 协议发现开启 `lift` 的 `BottomSheet`，将键盘高度直接委派给 `BottomSheet` 合入可用底部区，同时把自身 `translationY` 保持为 `0`，杜绝双重避让，也无需手算底部按钮的 `extraHeight`。
 - 当表单过高超出剩余可视区时，`BottomSheet` 自动通过 `SDCXScrollCoordination` 的 `ensureViewVisible` 滚动暴露焦点输入框。
 - 即使保持默认 `keyboardBehavior="none"`，`KeyboardInsetsView` 也会通过 `settledVerticalOffsetDelta` 补偿弹层展开动画期间 `autoFocus` 的终态位移，避免按中途帧误算偏移。
 - 演示入口：**BottomSheet → BottomSheet 顶层协同演示**，代码见 [BottomSheetCoordination](../../demo/bottom-sheet/BottomSheetCoordination/index.tsx)。
+- 协议细节见 [键盘协同协议](../../docs/keyboard-coordination-protocol.md)。
 
 ### 属性
 
@@ -223,36 +226,6 @@ function InputSheet() {
         <TextInput />
       </KeyboardInsetsView>
     )
-  }
-  ```
-
-- `getEdgeInsetsForView`
-
-  有时候你需要知道某个 `View` 距离屏幕四边的距离，这个时候就可以使用 `getEdgeInsetsForView` 方法。
-
-  ```tsx
-  import { getEdgeInsetsForView } from '@sdcx/keyboard-insets';
-
-  function MyComponent() {
-    const inputRef = useRef<TextInput>(null);
-
-    const onLayout = useCallback(() => {
-      const viewTag = findNodeHandle(inputRef.current);
-      if (viewTag === null) {
-        return;
-      }
-
-      // 获得 TextInput 距离屏幕四边的距离
-      getEdgeInsetsForView(viewTag, insets => {
-        console.log('insets', insets);
-      });
-    }, []);
-
-    return (
-      <View>
-        <TextInput ref={inputRef} onLayout={onLayout} />
-      </View>
-    );
   }
   ```
 

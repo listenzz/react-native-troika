@@ -1,5 +1,7 @@
 # RN 新架构迁移指南 -- 原生模块
 
+> 注：本文档为 TurboModule 通用迁移笔记，文中涉及的 `show` / `hide` / `onShown` 为 `@sdcx/overlay` 1.x 时的示例接口。`@sdcx/overlay` 2.x 已重构为单常驻宿主契约（`setHost`、`getMetrics`、`onMetricsChange`），最新实现与用法请参考 [README.md](./README.md) 和 [docs/overlay-architecture.md](../../docs/overlay-architecture.md)。
+
 本文介绍如何迁移原生组件到 RN 新架构。
 
 官方文档已有示范，介绍如何定义方法、参数以及事件。 本文作了一些补充，以及一些注意事项。

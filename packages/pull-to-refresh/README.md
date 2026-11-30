@@ -19,6 +19,7 @@ React Native 内置的下拉刷新组件比较简陋，且 iOS 和 Android 平�
 - 支持全局设置下拉刷新的样式
 - 额外支持 `WebView`、`ScrollView`、[NestedScrollView](https://github.com/sdcxtech/react-native-troika/blob/master/packages/nested-scroll/README.md)
 - 支持上拉加载更多
+- 原生架构重构（`1.2.0`）：Android 移除外部 `SmartRefreshLayout` 依赖，双端接入 `@sdcx/coordination` 协同协议
 
 |                                                                                                                                                  |                                                                                                                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -27,10 +28,12 @@ React Native 内置的下拉刷新组件比较简陋，且 iOS 和 Android 平�
 ## Installation
 
 ```bash
-yarn add @sdcx/pull-to-refresh
+yarn add @sdcx/pull-to-refresh @sdcx/coordination
 # &
-pod install
+cd ios && pod install
 ```
+
+> 注意：`1.2.0` 起本包依赖原生协同包 `@sdcx/coordination`。由于 React Native autolinking 默认仅扫描宿主工程 `package.json` 的直接依赖，请务必将 `@sdcx/coordination` 一并安装，否则 Android 将找不到 `:sdcx_coordination`、iOS `pod install` 将找不到 `SDCXCoordination`。
 
 ## Usage
 
@@ -420,3 +423,43 @@ function App() {
 ```
 
 嘿嘿，下拉刷新秒变上拉加载更多。
+
+## 跨包协同
+
+`1.2.0` 起双端已接入 `@sdcx/coordination`，实现 `SDCXScrollableComposite` / `ScrollableComposite` 与 `SDCXOverscrollOwner` / `OverscrollOwner`：
+
+- Android 已移除 `refresh-layout-kernel` 外部依赖，改由原生自研状态机与运动驱动直接协同 AndroidX `NestedScrollingParent3` / `NestedScrollingChild3`。
+- 与 `NestedScrollView` 组合时，顶部越界与无 Footer 场景下的底部上拉会自动仲裁，避免顶动吸顶头部。
+- 与 `BottomSheet` 组合时，展开态下刷新区域内的顶部下拉优先触发刷新，非刷新区（抓手/标题栏）则交由弹层下拉收起。
+- 协同细节见 [滚动协同协议](../../docs/scroll-coordination-protocol.md)。
+
+## API
+
+### PullToRefresh
+
+- `refreshing`：是否处于下拉刷新中。
+- `onRefresh`：触发下拉刷新时的回调。
+- `loadingMore`：是否处于上拉加载更多中。
+- `onLoadMore`：触发上拉加载更多时的回调。
+- `noMoreData`：是否已无更多数据，透传给默认 Footer。
+- `header`：自定义下拉刷新头部组件（传入时需自行管理其 `refreshing` / `onRefresh`）。
+- `footer`：自定义上拉加载底部组件（传入时需自行管理其 `refreshing` / `onRefresh` / `noMoreData`）。
+- `progressViewOffset`：刷新头部的额外顶部偏移量（透传给默认 Header）。
+- `requestDisallowInterceptTouchEvent`：是否响应子视图的 `requestDisallowInterceptTouchEvent` 请求，默认 `true`。
+
+### PullToRefreshHeader
+
+- `refreshing`：是否处于刷新中，默认 `false`。
+- `onRefresh`：进入刷新状态时的回调。
+- `progressViewOffset`：刷新头部的额外顶部偏移量。
+- `onStateChanged`：刷新状态变更回调（`PullToRefreshStateIdle = 0`、`PullToRefreshStateComing = 1`、`PullToRefreshStateRefreshing = 2`）。
+- `onOffsetChanged`：下拉偏移量变化回调（`event.nativeEvent.offset`）。
+
+### PullToRefreshFooter
+
+- `refreshing`：是否处于加载更多中，默认 `false`。
+- `onRefresh`：进入加载更多状态时的回调。
+- `noMoreData`：是否已无更多数据，默认 `false`。
+- `manual`：是否使用手动释放触发模式，默认 `false`（自动触发）。
+- `onStateChanged`：加载状态变更回调。
+- `onOffsetChanged`：上拉偏移量变化回调（`event.nativeEvent.offset`）。

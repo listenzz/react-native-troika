@@ -28,10 +28,12 @@
 ## Installation
 
 ```sh
-yarn add @sdcx/nested-scroll
+yarn add @sdcx/nested-scroll @sdcx/coordination
 # &
-pod install
+cd ios && pod install
 ```
+
+> 注意：`1.1.0` 起本包依赖原生协同包 `@sdcx/coordination`。由于 React Native autolinking 默认仅扫描宿主工程 `package.json` 的直接依赖，请务必将 `@sdcx/coordination` 一并安装，否则 Android 将找不到 `:sdcx_coordination`、iOS `pod install` 将找不到 `SDCXCoordination`。
 
 ## Usage
 
@@ -74,7 +76,11 @@ const App = () => {
 
 ## 问题记录
 
-- [iOS：与 PagerView 组合首次打开内容空白（2026-10-04）](./docs/issues/2026-10-04-pager-initial-blank.md)：已修复 iOS Fabric 内容高度回填后的布局失效传播；业务验证通过，修复尚未发布。
+- [iOS：与 PagerView 组合首次打开内容空白（2026-10-04）](./docs/issues/2026-10-04-pager-initial-blank.md)：已修复 iOS Fabric 内容高度回填后的布局失效传播，已合入 `1.0.9` 及以上版本。
+
+## 跨包协同
+
+`1.1.0` 起已接入 `@sdcx/coordination`，双端实现 `SDCXScrollableComposite` / `ScrollableComposite`（iOS 额外实现 `SDCXOverscrollObserver`），可与 `@sdcx/pull-to-refresh`、`@sdcx/bottom-sheet` 及 `@sdcx/keyboard-insets` 统一协调滚动、越界与焦点入镜。详见 [滚动协同协议](../../docs/scroll-coordination-protocol.md)。
 
 ## API
 
@@ -85,6 +91,19 @@ const App = () => {
 - `bounces`：仅限于 iOS 平台，用于设置 `NestedScrollView` 是否有弹性，默认为 `false`。一旦设置为 `true`，最内层可滚动视图将失去弹性。
 
 - `contentContainerStyle`：仅限于 Android 平台，用于设置 `NestedScrollView` 的 contentView 的样式。
+
+#### Ref 方法（`NestedScrollViewRef`）
+
+- `scrollToTop(options?: { animated?: boolean })`：将外层 `NestedScrollView` 及当前活跃的内层可滚动视图一并滚动回顶部，`animated` 默认为 `true`。
+
+  ```tsx
+  import React, { useRef } from 'react';
+  import { NestedScrollView, type NestedScrollViewRef } from '@sdcx/nested-scroll';
+
+  const scrollRef = useRef<NestedScrollViewRef>(null);
+  // 滚动回顶部
+  scrollRef.current?.scrollToTop({ animated: true });
+  ```
 
 ### NestedScrollViewHeader
 
