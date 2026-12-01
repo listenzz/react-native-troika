@@ -31,7 +31,30 @@
 }
 
 - (void)dealloc {
+	[self stopAnimatorIfNeeded];
 	[self stopDisplayLink];
+}
+
+- (void)stopAnimatorIfNeeded {
+	UIViewPropertyAnimator *animator = _animator;
+	_animator = nil;
+	if (animator == nil) {
+		return;
+	}
+	void (^stopBlock)(void) = ^{
+		if (animator.state == UIViewAnimatingStateActive) {
+			if (animator.isInterruptible) {
+				[animator stopAnimation:YES];
+			}
+		} else if (animator.state == UIViewAnimatingStateStopped) {
+			[animator finishAnimationAtPosition:UIViewAnimatingPositionCurrent];
+		}
+	};
+	if ([NSThread isMainThread]) {
+		stopBlock();
+	} else {
+		dispatch_async(dispatch_get_main_queue(), stopBlock);
+	}
 }
 
 - (BOOL)isAnimating {
@@ -55,9 +78,10 @@
 	if (_animator != nil) {
 		CALayer *presentation = child.layer.presentationLayer;
 		CGFloat currentTop = presentation != nil ? presentation.frame.origin.y : child.frame.origin.y;
-		[_animator stopAnimation:YES];
-		_animator = nil;
-		child.frame = CGRectOffset(child.frame, 0, currentTop - child.frame.origin.y);
+		[self stopAnimatorIfNeeded];
+		if (!isnan(currentTop)) {
+			child.frame = CGRectOffset(child.frame, 0, currentTop - child.frame.origin.y);
+		}
 	}
 
 	NSUInteger generation = ++_generation;
@@ -76,11 +100,14 @@
 
 	[self startDisplayLinkForChild:child onFrame:onFrame];
 
-	UIViewAnimationOptions options = UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionCurveEaseOut;
 	__weak RNBottomSheetMotionController *weakSelf = self;
-	_animator = [UIViewPropertyAnimator runningPropertyAnimatorWithDuration:0.3 delay:0 options:options animations:^{
+	UIViewPropertyAnimator *animator = [[UIViewPropertyAnimator alloc] initWithDuration:0.3
+	                                                                              curve:UIViewAnimationCurveEaseOut
+	                                                                         animations:^{
 		child.frame = CGRectOffset(child.frame, 0, targetTop - child.frame.origin.y);
-	} completion:^(UIViewAnimatingPosition finalPosition) {
+	}];
+	animator.interruptible = YES;
+	[animator addCompletion:^(UIViewAnimatingPosition finalPosition) {
 		RNBottomSheetMotionController *strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf->_generation != generation || finalPosition != UIViewAnimatingPositionEnd) {
 			return;
@@ -91,6 +118,8 @@
 			onComplete();
 		}
 	}];
+	_animator = animator;
+	[animator startAnimation];
 }
 
 - (CGFloat)cancelWithChild:(nullable UIView *)child fallbackTop:(CGFloat)fallbackTop {
@@ -99,8 +128,7 @@
 	if (_animator != nil) {
 		CALayer *presentation = child.layer.presentationLayer;
 		CGFloat currentTop = presentation != nil ? presentation.frame.origin.y : fallbackTop;
-		[_animator stopAnimation:YES];
-		_animator = nil;
+		[self stopAnimatorIfNeeded];
 		if (child != nil && !isnan(currentTop)) {
 			child.frame = CGRectOffset(child.frame, 0, currentTop - child.frame.origin.y);
 			resolvedTop = currentTop;
