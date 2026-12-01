@@ -14,15 +14,16 @@ export interface NestedScrollViewHeaderProps extends ViewProps {
 	onScroll?: (event: NestedScrollEvent) => void;
 }
 
-type NativeNestedScrollViewHeaderInstance = React.ComponentRef<
+export type NativeNestedScrollViewHeaderInstance = React.ComponentRef<
 	typeof NestedScrollViewHeaderNativeComponent
 >;
 
-const NestedScrollViewHeader = React.forwardRef<
-	NativeNestedScrollViewHeaderInstance,
-	NestedScrollViewHeaderProps
->((props, ref) => {
-	return <NestedScrollViewHeaderNativeComponent {...props} ref={ref} />;
-});
+const NestedScrollViewHeader: React.ForwardRefExoticComponent<
+	NestedScrollViewHeaderProps & React.RefAttributes<NativeNestedScrollViewHeaderInstance>
+> = React.forwardRef<NativeNestedScrollViewHeaderInstance, NestedScrollViewHeaderProps>(
+	(props, ref) => {
+		return <NestedScrollViewHeaderNativeComponent {...props} ref={ref} />;
+	},
+);
 
 export default NestedScrollViewHeader;

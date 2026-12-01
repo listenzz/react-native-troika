@@ -2,7 +2,10 @@ import {ViewStyle} from 'react-native';
 
 type StyleKey = keyof ViewStyle;
 
-export default function splitLayoutProps(props?: ViewStyle) {
+export default function splitLayoutProps(props?: ViewStyle): {
+  outer: ViewStyle;
+  inner: ViewStyle;
+} {
   let outer: {[key: string]: ViewStyle[StyleKey]} = {};
   let inner: {[key: string]: ViewStyle[StyleKey]} = {};
 

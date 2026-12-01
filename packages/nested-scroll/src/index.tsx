@@ -9,10 +9,10 @@ import NestedScrollViewHeader from './NestedScrollViewHeader';
 
 export type NestedScrollViewProps = PropsWithChildren<
 	ViewProps & {
-	//Android Only
-	contentContainerStyle?: StyleProp<ViewStyle>;
-	//iOS Only
-	bounces?: boolean;
+		//Android Only
+		contentContainerStyle?: StyleProp<ViewStyle>;
+		//iOS Only
+		bounces?: boolean;
 	}
 >;
 
@@ -20,7 +20,7 @@ export interface NestedScrollViewRef {
 	scrollToTop: (options?: { animated?: boolean }) => void;
 }
 
-type NativeNestedScrollViewInstance = React.ComponentRef<
+export type NativeNestedScrollViewInstance = React.ComponentRef<
 	typeof NestedScrollViewNativeComponent
 >;
 
@@ -76,31 +76,32 @@ const NestedScrollView = React.forwardRef<NestedScrollViewRef, NestedScrollViewP
 	},
 );
 
-export const NestedScrollViewAndroid = React.forwardRef<
-	NativeNestedScrollViewInstance,
-	NestedScrollViewProps
->(function NestedScrollViewAndroid({ children, contentContainerStyle, ...props }, ref) {
-	return (
-		<NestedScrollViewNativeComponent ref={ref} {...props}>
-			<NestedScrollViewContent
-				style={[styles.content, contentContainerStyle]}
-				pointerEvents="box-none"
-				collapsable={false}
-			>
-				{React.Children.map(children, (child, index) => {
-					if (index === 0) {
-						return child;
-					}
-					return (
-						<NestedScrollViewChild pointerEvents="box-none" collapsable={false}>
-							{child}
-						</NestedScrollViewChild>
-					);
-				})}
-			</NestedScrollViewContent>
-		</NestedScrollViewNativeComponent>
-	);
-});
+export const NestedScrollViewAndroid: React.ForwardRefExoticComponent<
+	NestedScrollViewProps & React.RefAttributes<NativeNestedScrollViewInstance>
+> = React.forwardRef<NativeNestedScrollViewInstance, NestedScrollViewProps>(
+	function NestedScrollViewAndroid({ children, contentContainerStyle, ...props }, ref) {
+		return (
+			<NestedScrollViewNativeComponent ref={ref} {...props}>
+				<NestedScrollViewContent
+					style={[styles.content, contentContainerStyle]}
+					pointerEvents="box-none"
+					collapsable={false}
+				>
+					{React.Children.map(children, (child, index) => {
+						if (index === 0) {
+							return child;
+						}
+						return (
+							<NestedScrollViewChild pointerEvents="box-none" collapsable={false}>
+								{child}
+							</NestedScrollViewChild>
+						);
+					})}
+				</NestedScrollViewContent>
+			</NestedScrollViewNativeComponent>
+		);
+	},
+);
 
 const styles = StyleSheet.create({
 	fill: {
