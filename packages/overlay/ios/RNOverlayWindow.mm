@@ -136,12 +136,13 @@
 
 + (nullable UIWindowScene *)activeWindowScene {
 	UIWindow *keyWindow = RCTKeyWindow();
-	if (keyWindow.windowScene != nil) {
+	if ([keyWindow.windowScene.session.role isEqualToString:UIWindowSceneSessionRoleApplication]) {
 		return keyWindow.windowScene;
 	}
 	UIWindowScene *fallback = nil;
 	for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-		if (![scene isKindOfClass:[UIWindowScene class]]) {
+		if (![scene isKindOfClass:[UIWindowScene class]] ||
+			![scene.session.role isEqualToString:UIWindowSceneSessionRoleApplication]) {
 			continue;
 		}
 		UIWindowScene *windowScene = (UIWindowScene *)scene;
@@ -175,7 +176,8 @@
 		}
 	}
 	UIWindow *keyWindow = RCTKeyWindow();
-	if (keyWindow != excluded) {
+	if (keyWindow != excluded && keyWindow.windowScene == scene &&
+		[keyWindow.windowScene.session.role isEqualToString:UIWindowSceneSessionRoleApplication]) {
 		return keyWindow;
 	}
 	return nil;
