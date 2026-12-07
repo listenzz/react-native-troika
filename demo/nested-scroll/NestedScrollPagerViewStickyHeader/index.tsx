@@ -2,7 +2,7 @@ import { withNavigationItem } from 'hybrid-navigation';
 import React from 'react';
 import { Animated, Image, StyleSheet } from 'react-native';
 import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
-import PagerView from 'react-native-pager-view';
+import PagerView from '@sdcx/pager-view';
 import { ScrollViewPage } from '../../components/ScrollViewPage';
 import { WebViewPage } from '../../components/WebViewPage';
 import TabBar from '../../components/TabBar';

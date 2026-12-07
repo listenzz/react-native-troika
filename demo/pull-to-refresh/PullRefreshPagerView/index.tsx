@@ -1,7 +1,7 @@
 import { withNavigationItem } from 'hybrid-navigation';
 import React from 'react';
 import { Animated, StyleSheet } from 'react-native';
-import PagerView from 'react-native-pager-view';
+import PagerView from '@sdcx/pager-view';
 import TabBar from '../../components/TabBar';
 import { DemoSafeAreaView, DemoTopBar } from '../../components/DemoKit';
 import usePagerView from '../../components/usePagerView';

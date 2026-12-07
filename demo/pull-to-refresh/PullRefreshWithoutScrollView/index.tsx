@@ -1,7 +1,7 @@
 import React, { PropsWithChildren, useState } from 'react';
 import { withNavigationItem } from 'hybrid-navigation';
 import { Animated, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import PagerView from 'react-native-pager-view';
+import PagerView from '@sdcx/pager-view';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
 import Page from './Page';
 import ExpandingDot from './ExpandingDot';

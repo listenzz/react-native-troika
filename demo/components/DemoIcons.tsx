@@ -19,7 +19,8 @@ export type DemoIconName =
 	| 'bell'
 	| 'sliders'
 	| 'grid'
-	| 'folder';
+	| 'folder'
+	| 'pager';
 
 interface DemoIconProps {
 	name: DemoIconName;
@@ -168,6 +169,16 @@ export function DemoIcon({
 					d="M3.5 6.5A2 2 0 0 1 5.5 4.5h4.2l2 2.2h6.8a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V6.5z"
 					{...common}
 				/>
+			)}
+			{name === 'pager' && (
+				<>
+					<Rect x="4.5" y="4.5" width="15" height="12" rx="2.5" {...common} />
+					<Path d="M2.5 8v5" {...common} />
+					<Path d="M21.5 8v5" {...common} />
+					<Circle cx="9" cy="19.5" r="0.9" fill={color} />
+					<Circle cx="12" cy="19.5" r="0.9" fill={color} />
+					<Circle cx="15" cy="19.5" r="0.9" fill={color} />
+				</>
 			)}
 		</Svg>
 	);

@@ -10,6 +10,7 @@ import SafeAreaContextHOC from './demo/SafeAreaContextHOC';
 import ActivityIndicator from './demo/activity-indicator/ActivityIndicatorScreen';
 import SwipePagerDemo from './demo/swipe-pager';
 import { registerNestedScrollComponent } from './demo/nested-scroll';
+import { registerPagerViewComponent } from './demo/pager-view';
 import { registerPullToRefreshComponent } from './demo/pull-to-refresh';
 import { registerBottomSheetComponent } from './demo/bottom-sheet';
 import { registerKeyboardComponent } from './demo/keyboard-insets';
@@ -32,6 +33,7 @@ Navigation.startRegisterComponent(SafeAreaContextHOC);
 Navigation.registerComponent('App', () => App);
 
 registerNestedScrollComponent();
+registerPagerViewComponent();
 registerPullToRefreshComponent();
 registerBottomSheetComponent();
 registerKeyboardComponent();

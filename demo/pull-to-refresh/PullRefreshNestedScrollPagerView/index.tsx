@@ -3,7 +3,7 @@ import { Animated, Image, StyleSheet } from 'react-native';
 import { withNavigationItem } from 'hybrid-navigation';
 import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
-import PagerView from 'react-native-pager-view';
+import PagerView from '@sdcx/pager-view';
 import TabBar from '../../components/TabBar';
 import usePagerView from '../../components/usePagerView';
 import { ScrollViewPage } from '../../components/ScrollViewPage';

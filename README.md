@@ -7,7 +7,7 @@
 | 版本 | RN 版本 | 新旧架构 |
 | ---- | ------- | -------- |
 | 0.x  | < 0.82  | 旧架构   |
-| 1.x  | >= 0.82 | 新架构（`nested-scroll`、`pull-to-refresh`、`bottom-sheet`、`keyboard-insets` 1.1+/1.2+ 已接入 `@sdcx/coordination`） |
+| 1.x  | >= 0.82 | 新架构（`nested-scroll`、`pull-to-refresh`、`bottom-sheet`、`keyboard-insets`、`pager-view` 已接入 `@sdcx/coordination`） |
 | 2.x  | >= 0.82 | 新架构（`@sdcx/overlay` 2.x 升级为单常驻宿主 Surface + JS 统一浮层管理） |
 
 ## 架构与协同文档
@@ -20,7 +20,7 @@
 
 ### [Coordination (`@sdcx/coordination`)](./packages/coordination/README.md)
 
-纯原生跨包协同契约与无状态原语包，为 `@sdcx/nested-scroll`、`@sdcx/pull-to-refresh`、`@sdcx/bottom-sheet` 与 `@sdcx/keyboard-insets` 提供编译期强类型接口和公共视图原语。
+纯原生跨包协同契约与无状态原语包，为 `@sdcx/nested-scroll`、`@sdcx/pull-to-refresh`、`@sdcx/bottom-sheet`、`@sdcx/pager-view` 与 `@sdcx/keyboard-insets` 提供编译期强类型接口和公共视图原语。
 
 > 注意：React Native autolinking 默认仅扫描宿主工程 `package.json` 的直接依赖。安装上述任一组件（`1.1+` / `1.2+`）时，请将 `@sdcx/coordination` 一并作为直接依赖安装并重新执行 `pod install` / 构建 Android。
 
@@ -49,6 +49,12 @@
 ### BottomSheet 高度过渡演示
 
 进入 **BottomSheet → BottomSheet + Animated Height**，切换长短内容、比较动画开关、验证固定底栏与限高滚动。演示用 `BottomModal` 通过 `animateContentHeight`、`footer`、`background` 组合共享内容高度组件；详见 [组件用法与原生重建说明](./packages/bottom-sheet/README.md#内容高度过渡)。
+
+### [PagerView (`@sdcx/pager-view`)](./packages/pager-view/README.md)
+
+基于 React Native 新架构（Fabric）的零第三方原生依赖无重壳分页容器：iOS 使用纯 UIKit `UIScrollView`（无 `UIViewController` / SwiftUI 壳层），Android 使用纯 Java 自定义 `ViewGroup`（无 `Fragment` / `ViewPager2` 适配器），并原生实现 `@sdcx/coordination` 的 `ScrollableComposite`（活跃页精准定位）与 `GestureClaimParticipant`（`HORIZONTAL_PREFERRED`），原生支持全宽 `pageMargin`、Fabric 渐进挂载 `initialPage` 兑现、`Animated.event(useNativeDriver: true)` 与 Reanimated `useEvent`。
+
+进入 **PagerView**，可体验基础分页与 `Animated` 联动、非零 `initialPage` 与动态增删页、Reanimated Worklet 实时驱动，以及嵌套横滑仲裁与垂直分页，源码见 [demo/pager-view](./demo/pager-view/Home.tsx)。
 
 ### SwipePager 演示
 

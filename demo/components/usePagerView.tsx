@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Animated, Platform } from 'react-native';
+import { Animated } from 'react-native';
 import type {
 	default as PagerView,
 	PagerViewOnPageScrollEventData,
 	PagerViewOnPageSelectedEvent,
 	PageScrollStateChangedNativeEvent,
-} from 'react-native-pager-view';
+} from '@sdcx/pager-view';
 
 export default function usePagerView(initialPage = 0) {
 	const pagerRef = useRef<PagerView>(null);
@@ -24,7 +24,7 @@ export default function usePagerView(initialPage = 0) {
 	}, []);
 
 	const offset = useRef(new Animated.Value(0)).current;
-	const position = useRef(new Animated.Value(0)).current;
+	const position = useRef(new Animated.Value(initialPage)).current;
 
 	const onPageScroll = useMemo(
 		() =>
@@ -47,9 +47,6 @@ export default function usePagerView(initialPage = 0) {
 	const onPageSelected = useCallback((e: PagerViewOnPageSelectedEvent) => {
 		console.log(time() + ' onPageSelected', e.nativeEvent.position);
 		setActivePage(e.nativeEvent.position);
-		if (Platform.OS === 'ios') {
-			setIdle(true);
-		}
 	}, []);
 
 	const onPageScrollStateChanged = useCallback(

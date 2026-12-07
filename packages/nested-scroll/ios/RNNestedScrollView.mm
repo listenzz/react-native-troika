@@ -178,7 +178,7 @@ using namespace facebook::react;
 }
 
 - (BOOL)isHorizontal:(UIScrollView *)scrollView {
-	return scrollView.contentSize.width > self.frame.size.width;
+	return SDCXScrollViewIsHorizontalOnly(scrollView) || scrollView.contentSize.width > self.frame.size.width;
 }
 
 @end

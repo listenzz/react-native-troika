@@ -39,6 +39,14 @@ const sections: Array<DemoSection<Item>> = [
 				icon: 'sheet',
 			},
 			{
+				title: 'PagerView',
+				routeName: 'PagerViewDemo',
+				subtitle: '原生无壳分页、Reanimated 联动、嵌套仲裁与滚动协同',
+				badge: '4',
+				count: 4,
+				icon: 'pager',
+			},
+			{
 				title: 'SwipePager',
 				routeName: 'SwipePager',
 				subtitle: '卡片轮播、离场缩放与跟手分页指示器',

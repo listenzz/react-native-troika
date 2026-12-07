@@ -3,7 +3,7 @@ import { Animated, Platform, ScrollView, StyleSheet, Text, View } from 'react-na
 import { LoremIpsum } from '../../components/LoremIpsum';
 import BottomSheet from '@sdcx/bottom-sheet';
 import { withNavigationItem } from 'hybrid-navigation';
-import PagerView from 'react-native-pager-view';
+import PagerView from '@sdcx/pager-view';
 import { ScrollViewPage } from '../../components/ScrollViewPage';
 import { WebViewPage } from '../../components/WebViewPage';
 import TabBar from '../../components/TabBar';

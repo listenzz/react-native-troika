@@ -19,9 +19,9 @@ const data: Array<Item> = [
 		subtitle: '沉浸式头图与滚动导航栏',
 	},
 	{
-		title: 'NestedScroll + TabView',
-		routeName: 'NestedScrollTabView',
-		subtitle: '多 Tab 内容与动态高度头部',
+		title: 'NestedScroll + DynamicHeader',
+		routeName: 'NestedScrollDynamicHeader',
+		subtitle: '动态高度头部、可滚动多标签与非零初始分页',
 	},
 	{
 		title: 'NestedScroll + PagerView + StickyHeader',

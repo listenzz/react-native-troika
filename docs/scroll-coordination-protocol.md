@@ -1,6 +1,6 @@
 # SDCX 跨包滚动协同架构（`@sdcx/coordination`）
 
-本文档说明 `@sdcx/coordination` 为 `@sdcx/bottom-sheet`、`@sdcx/nested-scroll`、`@sdcx/pull-to-refresh` 以及消费端 `@sdcx/keyboard-insets` 提供的强类型滚动协同契约与无状态原语。
+本文档说明 `@sdcx/coordination` 为 `@sdcx/bottom-sheet`、`@sdcx/nested-scroll`、`@sdcx/pull-to-refresh`、`@sdcx/pager-view` 以及消费端 `@sdcx/keyboard-insets` 提供的强类型滚动协同契约与无状态原语。
 
 ## 架构分层
 
@@ -13,11 +13,11 @@
 
 | 契约接口（iOS / Android） | 核心方法 | 实现方 | 消费方 |
 | --- | --- | --- | --- |
-| `SDCXScrollableComposite` / `ScrollableComposite` | `sdcx_activeScrollView` / `getActiveScrollableView()`<br>`sdcx_canScrollVertically:` / `canCompositeScrollVertically(int)`<br>`sdcx_isContentFillViewport` / `isCompositeContentFillViewport()`<br>`sdcx_scrollToTopAnimated:` / `scrollCompositeToTop(boolean)`<br>`sdcx_ensureViewVisible:extraBottom:animated:` / `ensureViewVisible(View, int)` | `NestedScrollView`、`PullToRefresh`、`BottomSheet` | `PullToRefresh`、`BottomSheet`、`KeyboardInsets` |
+| `SDCXScrollableComposite` / `ScrollableComposite` | `sdcx_activeScrollView` / `getActiveScrollableView()`<br>`sdcx_canScrollVertically:` / `canCompositeScrollVertically(int)`<br>`sdcx_isContentFillViewport` / `isCompositeContentFillViewport()`<br>`sdcx_scrollToTopAnimated:` / `scrollCompositeToTop(boolean)`<br>`sdcx_ensureViewVisible:extraBottom:animated:` / `ensureViewVisible(View, int)` | `NestedScrollView`、`PullToRefresh`、`BottomSheet`、`PagerView` | `PullToRefresh`、`BottomSheet`、`NestedScrollView`、`KeyboardInsets` |
 | `SDCXOverscrollOwner` / `OverscrollOwner` | `sdcx_overscrollOwnership` / `getOverscrollOwnership()`（位掩码：`NONE = 0`、`TOP = 1`、`BOTTOM = 2`）<br>`sdcx_overscrollHandledExternally` / `isOverscrollHandledExternally()`（`true` 为外部容器平移模式；`false` 仅用于 iOS `<RefreshControl>` 的 `RNPullToRefreshScrollAdapter` 内部 `contentInset` 兼容模式） | `PullToRefresh`、iOS `RNPullToRefreshHeader`（standalone adapter 模式） | `NestedScrollView`、`BottomSheet` |
 | `SDCXOverscrollObserver`（仅 iOS） | `sdcx_ancestorOverscrollOwnershipDidChange` | `RNNestedScrollView` | `RNPullToRefresh` |
 | `SDCXDragPriorityContainer` / `DragPriorityContainer` | `sdcx_canContainerDragInDirection:` / `canContainerDragInDirection(int)`（`> 0` 优先消费上滑，`< 0` 中途态优先消费下滑） | `BottomSheet` | `PullToRefresh` |
-| `SDCXGestureClaimParticipant` / `GestureClaimParticipant` | `sdcx_gestureClaimPolicy` / `getGestureClaimPolicy()`（`DEFAULT = 0`、`EXCLUSIVE_VERTICAL = 1`、`HORIZONTAL_PREFERRED = 2`） | 自定义排他/横向容器（iOS 额外内置 `UIPickerView` 兜底识别） | `NestedScrollView`、`PullToRefresh`、`BottomSheet` |
+| `SDCXGestureClaimParticipant` / `GestureClaimParticipant` | `sdcx_gestureClaimPolicy` / `getGestureClaimPolicy()`（`DEFAULT = 0`、`EXCLUSIVE_VERTICAL = 1`、`HORIZONTAL_PREFERRED = 2`） | `PagerView`（水平模式声明 `HORIZONTAL_PREFERRED`）、`WheelPicker` 及自定义排他/横向容器（iOS 额外内置 `UIPickerView` 兜底识别） | `NestedScrollView`、`PullToRefresh`、`BottomSheet`、`PagerView` |
 
 ## 共享无状态原语
 

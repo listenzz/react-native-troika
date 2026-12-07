@@ -1,4 +1,4 @@
-import PagerView, { PagerViewOnPageScrollEvent } from 'react-native-pager-view';
+import PagerView, { PagerViewOnPageScrollEvent } from '@sdcx/pager-view';
 import { useMemo, useRef } from 'react';
 import { Animated, Dimensions } from 'react-native';
 

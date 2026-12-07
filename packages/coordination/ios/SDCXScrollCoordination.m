@@ -60,7 +60,7 @@ SDCXOverscrollOwnership SDCXFindAncestorOverscrollOwnership(
 			}
 			return ownership;
 		}
-		if ([cursor isKindOfClass:[UIScrollView class]]) {
+		if ([cursor isKindOfClass:[UIScrollView class]] && !SDCXScrollViewIsHorizontalOnly((UIScrollView *)cursor)) {
 			break;
 		}
 		cursor = cursor.superview;
@@ -79,7 +79,7 @@ void SDCXNotifyDescendantOverscrollOwnershipChanged(UIView * _Nullable root) {
 		if ([subview conformsToProtocol:@protocol(SDCXOverscrollOwner)]) {
 			continue;
 		}
-		if ([subview isKindOfClass:[UIScrollView class]]) {
+		if ([subview isKindOfClass:[UIScrollView class]] && !SDCXScrollViewIsHorizontalOnly((UIScrollView *)subview)) {
 			continue;
 		}
 		SDCXNotifyDescendantOverscrollOwnershipChanged(subview);
