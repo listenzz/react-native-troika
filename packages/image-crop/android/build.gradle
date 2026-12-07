@@ -6,9 +6,7 @@ def safeExtGet(prop, fallback) {
 }
 
 android {
-
 	def agpVersion = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')
-	// Check AGP version for backward compatibility w/react-native versions still on gradle plugin 6
 	def major = agpVersion[0].toInteger()
 	def minor = agpVersion[1].toInteger()
 	if ((major == 7 && minor >= 3) || major >= 8) {
@@ -24,6 +22,11 @@ android {
 	defaultConfig {
 		minSdkVersion safeExtGet('minSdkVersion', 24)
 		targetSdkVersion safeExtGet('targetSdkVersion', 35)
+	}
+
+	compileOptions {
+		sourceCompatibility JavaVersion.VERSION_17
+		targetCompatibility JavaVersion.VERSION_17
 	}
 
 	sourceSets {
@@ -42,6 +45,5 @@ repositories {
 }
 
 dependencies {
-	implementation 'com.github.yalantis:ucrop:2.2.6'
 	implementation 'com.facebook.react:react-native:+'
 }

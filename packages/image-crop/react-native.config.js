@@ -2,8 +2,7 @@ module.exports = {
 	dependency: {
 		platforms: {
 			android: {
-				libraryName: 'imagecrop',
-				componentDescriptors: ['ImageCropViewComponentDescriptor'],
+				packageInstance: 'new ImageCropPackage()',
 			},
 		},
 	},

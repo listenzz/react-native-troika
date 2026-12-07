@@ -68,11 +68,9 @@
 
 <img src="./packages/activity-indicator/docs/assets/activity.png" width="320">
 
-### [ImageCropView](./packages/image-crop/README.md)
+### [ImageCropView (`@sdcx/image-crop`)](./packages/image-crop/README.md)
 
-用来实现头像裁剪，和社区其它方案不同，仅仅只是个 View，非常方便页面的自定义布局。
-
-也可以用来实现图片裁剪，支持设置裁剪区域。
+基于 React Native 新架构的轻量级图片裁剪组件（`2.x` 彻底移除 `TOCropViewController` 与 `uCrop` 第三方原生依赖）：原生侧收敛为零依赖 TurboModule（iOS `ImageIO`/`CoreGraphics`、Android `BitmapRegionDecoder` + `ExifInterface`，支持全后台 EXIF 校正、预览降采样与原图区域裁剪），交互层由 Reanimated + Gesture Handler 驱动，支持圆形头像、自由/定比矩形、主体检测初始框、90° 旋转动画与独立无 UI 裁剪 API。
 
 ### [KeyboardInsetsView](./packages/keyboard-insets/README.md)
 

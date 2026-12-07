@@ -1,26 +1,45 @@
 package com.reactnative.imagecrop;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
-import com.facebook.react.ReactPackage;
+import com.facebook.react.BaseReactPackage;
 import com.facebook.react.bridge.NativeModule;
 import com.facebook.react.bridge.ReactApplicationContext;
-import com.facebook.react.uimanager.ViewManager;
+import com.facebook.react.module.model.ReactModuleInfo;
+import com.facebook.react.module.model.ReactModuleInfoProvider;
 
-public class ImageCropPackage implements ReactPackage {
-    @NonNull
-    @Override
-    public List<NativeModule> createNativeModules(@NonNull ReactApplicationContext reactContext) {
-        return Collections.emptyList();
-    }
+import java.util.HashMap;
+import java.util.Map;
 
-    @NonNull
-    @Override
-    public List<ViewManager> createViewManagers(@NonNull ReactApplicationContext reactContext) {
-        return Arrays.asList(new ImageCropViewManager());
-    }
+public class ImageCropPackage extends BaseReactPackage {
+
+	@Nullable
+	@Override
+	public NativeModule getModule(@NonNull String name, @NonNull ReactApplicationContext reactContext) {
+		if (ImageCropModule.NAME.equals(name)) {
+			return new ImageCropModule(reactContext);
+		}
+		return null;
+	}
+
+	@NonNull
+	@Override
+	public ReactModuleInfoProvider getReactModuleInfoProvider() {
+		return () -> {
+			Map<String, ReactModuleInfo> map = new HashMap<>();
+			map.put(
+				ImageCropModule.NAME,
+				new ReactModuleInfo(
+					ImageCropModule.NAME,
+					ImageCropModule.class.getName(),
+					false,
+					false,
+					false,
+					true
+				)
+			);
+			return map;
+		};
+	}
 }

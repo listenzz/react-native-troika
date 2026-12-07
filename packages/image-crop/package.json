@@ -1,7 +1,7 @@
 {
 	"name": "@sdcx/image-crop",
-	"description": "A React Native ui component for image crop.",
-	"version": "1.0.3",
+	"description": "A lightweight React Native New Architecture image cropper powered by a zero-dependency native TurboModule and Reanimated + Gesture Handler.",
+	"version": "2.0.0",
 	"main": "./dist/index",
 	"module": "./dist/index",
 	"types": "./dist/index.d.ts",
@@ -25,31 +25,35 @@
 	"license": "MIT",
 	"keywords": [
 		"react-native",
-		"image-crop"
+		"image-crop",
+		"turbomodule",
+		"reanimated",
+		"gesture-handler"
 	],
 	"scripts": {
 		"build": "rm -rf ./dist && tsc -p tsconfig.json",
 		"prepare": "npm run build",
 		"tsc": "tsc",
-		"test": "jest",
 		"lint": "eslint . --fix --ext .js,.jsx,.ts,.tsx"
 	},
 	"codegenConfig": {
 		"name": "imagecrop",
-		"type": "components",
+		"type": "modules",
 		"jsSrcsDir": "src",
 		"android": {
 			"javaPackageName": "com.reactnative.imagecrop"
 		},
 		"ios": {
-			"componentProvider": {
-				"ImageCropView": "RNImageCropView"
+			"modulesProvider": {
+				"RNImageCrop": "RNImageCropModule"
 			}
 		}
 	},
 	"peerDependencies": {
-		"react": ">=16.8",
-		"react-native": ">=0.60"
+		"react": ">=18",
+		"react-native": ">=0.82",
+		"react-native-gesture-handler": ">=2.16",
+		"react-native-reanimated": ">=3.10"
 	},
 	"devDependencies": {}
 }

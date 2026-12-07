@@ -11,9 +11,12 @@ Pod::Spec.new do |s|
   s.license      = package["license"]
   s.authors      = package["author"]
   s.platforms    = { :ios => min_ios_version_supported }
-  s.source       = { :git => "https://github.com/github-account/image-crop.git", :tag => "#{s.version}" }
+  s.source       = { :git => "https://github.com/listenzz/react-native-troika.git", :tag => "#{s.version}" }
 
   s.source_files = "ios/**/*.{h,m,mm}"
-  s.dependency "TOCropViewController"
+  s.frameworks   = "CoreGraphics", "ImageIO", "UIKit", "UniformTypeIdentifiers"
+  s.resource_bundles = {
+    "RNImageCropPrivacy" => ["ios/PrivacyInfo.xcprivacy"]
+  }
   install_modules_dependencies(s)
 end
