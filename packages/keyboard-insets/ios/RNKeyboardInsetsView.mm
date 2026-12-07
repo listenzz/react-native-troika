@@ -194,6 +194,7 @@ using namespace facebook::react;
         [[NSNotificationCenter defaultCenter] removeObserver:self name:SDCXKeyboardCoordinationDidChangeNotification object:nil];
         [self stopWatchKeyboardTransition];
         [self removeKeyboardPositionTracker];
+        [_manualHandler stopObservingFocusView];
     }
 }
 
