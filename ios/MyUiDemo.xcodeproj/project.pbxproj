@@ -190,7 +190,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\n\nexport NODE_OPTIONS=--openssl-legacy-provider\nexport NODE_BINARY=node\nexport ENTRY_FILE=index.ts\n../node_modules/react-native/scripts/react-native-xcode.sh\n";
+			shellScript = "set -e\n\nexport NODE_OPTIONS=--openssl-legacy-provider\nexport NODE_BINARY=node\nexport ENTRY_FILE=index.ts\n../node_modules/react-native/scripts/react-native-xcode.sh\n\ncase \"$CONFIGURATION\" in\n  *Debug*)\n    METRO_PORT=\"${RCT_METRO_PORT:-8083}\"\n    DEST=\"$CONFIGURATION_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n    case \"$PLATFORM_NAME\" in\n      *simulator)\n        mkdir -p \"$DEST\"\n        echo \"localhost:${METRO_PORT}\" > \"$DEST/ip.txt\"\n        ;;\n      *)\n        if [ -f \"$DEST/ip.txt\" ]; then\n          IP=$(tr -d '\\r\\n' < \"$DEST/ip.txt\")\n          if [ -n \"$IP\" ]; then\n            echo \"${IP%%:*}:${METRO_PORT}\" > \"$DEST/ip.txt\"\n          fi\n        fi\n        ;;\n    esac\n    ;;\nesac\n";
 		};
 		9552F070D6BA7112C7B4D532 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -375,6 +375,7 @@
 				GCC_OPTIMIZATION_LEVEL = 0;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"DEBUG=1",
+					"RCT_METRO_PORT=8083",
 					"$(inherited)",
 				);
 				GCC_SYMBOLS_PRIVATE_EXTERN = NO;

@@ -47,6 +47,13 @@ target 'MyUiDemo' do
                     [deployment_target, minimum_deployment_target].max.to_s
                 header_search_paths = Array(config.build_settings['HEADER_SEARCH_PATHS'] || '$(inherited)')
                 config.build_settings['HEADER_SEARCH_PATHS'] = header_search_paths | [react_core_headers]
+                if config.name == 'Debug'
+                    defs = Array(config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] || '$(inherited)')
+                    unless defs.any? { |d| d.include?('RCT_METRO_PORT=') }
+                        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] =
+                            defs + ["RCT_METRO_PORT=#{ENV['RCT_METRO_PORT'] || '8083'}"]
+                    end
+                end
             end
         end
     end
