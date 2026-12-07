@@ -4,7 +4,6 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import SwipePager from '../index';
 
-jest.mock('react-native-drop-shadow', () => ({ __esModule: true, default: 'DropShadow' }));
 jest.mock('../haptic', () => ({ hapticTick: jest.fn() }));
 jest.mock('react-native-gesture-handler', () => ({
     GestureDetector: 'GestureDetector',

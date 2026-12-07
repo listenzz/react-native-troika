@@ -9,7 +9,6 @@ jest.mock('react-native-safe-area-context', () => ({}));
 jest.mock('react-native-reanimated', () =>
     require('../testUtils/pageIndicatorAnimationMock')
 );
-jest.mock('react-native-drop-shadow', () => ({ __esModule: true, default: 'DropShadow' }));
 jest.mock('react-native-gesture-handler', () => ({ Pressable: 'GesturePressable' }));
 
 const labels = ['First', 'Second', 'Third'];

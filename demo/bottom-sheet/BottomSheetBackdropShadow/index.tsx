@@ -3,7 +3,6 @@ import { Animated, PixelRatio, ScrollView, StyleSheet, Text, View } from 'react-
 import { LoremIpsum } from '../../components/LoremIpsum';
 import BottomSheet, { BottomSheetOnSlideEvent } from '@sdcx/bottom-sheet';
 import { withNavigationItem } from 'hybrid-navigation';
-import DropShadow from 'react-native-drop-shadow';
 import PrimaryButton from '../../components/PrimaryButton';
 import { useToast } from '../../overlay/Toast';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -59,12 +58,10 @@ function BottomSheetBackdropShadow() {
 				pointerEvents="box-none"
 			/>
 			<AnimatedBottomSheet fitToContents peekHeight={200} onSlide={onSlide}>
-				<DropShadow style={styles.shadow}>
-					<View style={styles.header}>
-						<View style={styles.grabber} />
-						<Text style={styles.sheetTitle}>实时遮罩面板</Text>
-					</View>
-				</DropShadow>
+				<View style={styles.header}>
+					<View style={styles.grabber} />
+					<Text style={styles.sheetTitle}>实时遮罩面板</Text>
+				</View>
 				<View style={[styles.content, { paddingBottom: insets.bottom + 20 }]}>
 					<PrimaryButton
 						text="触发交互反馈"
@@ -109,15 +106,6 @@ const styles = StyleSheet.create({
 	backdrop: {
 		backgroundColor: 'rgba(15, 23, 42, 0.45)',
 	},
-	shadow: {
-		shadowRadius: 18,
-		shadowColor: '#0F172A',
-		shadowOpacity: 0.16,
-		shadowOffset: {
-			width: 0,
-			height: -4,
-		},
-	},
 	header: {
 		minHeight: PixelRatio.roundToNearestPixel(HEADER_HEIGHT),
 		backgroundColor: demoTheme.colors.surface,
@@ -129,6 +117,7 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		borderBottomWidth: StyleSheet.hairlineWidth,
 		borderBottomColor: demoTheme.colors.lineSoft,
+		boxShadow: '0px -4px 36px rgba(15, 23, 42, 0.16)',
 	},
 	grabber: {
 		width: 40,

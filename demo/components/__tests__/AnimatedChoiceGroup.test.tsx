@@ -5,7 +5,6 @@ import AnimatedChoiceGroup, { ChoiceTransition } from '../AnimatedChoiceGroup';
 
 let mockReduceMotion = false;
 const mockStyles: Array<() => { color?: string }> = [];
-jest.mock('react-native-drop-shadow', () => ({ __esModule: true, default: 'DropShadow' }));
 jest.mock('react-native-gesture-handler', () => ({ Pressable: 'GesturePressable' }));
 jest.mock('react-native-reanimated', () => ({
     __esModule: true,

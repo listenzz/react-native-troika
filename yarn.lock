@@ -6902,11 +6902,6 @@ react-is@^19.3.0:
   resolved "https://registry.npmmirror.com/react-is/-/react-is-19.3.1.tgz#81f7f7e431fc9b5bd9781b0a9f19997f08dee51b"
   integrity sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q==
 
-react-native-drop-shadow@^1.0.3:
-  version "1.0.3"
-  resolved "https://registry.yarnpkg.com/react-native-drop-shadow/-/react-native-drop-shadow-1.0.3.tgz#a9c06b1a41c3a3ca17e01c4e743eb0360e45bb2f"
-  integrity sha512-R5AVDT2/8uRrNbcnkwvmCsW2qzVdvPOSx/81B8fHsTQdcYazsHAPtXW3IlBZnNf658NupfBr+o2ABWy5mFCfoQ==
-
 react-native-enriched-html@^1.3.0:
   version "1.3.0"
   resolved "https://registry.npmmirror.com/react-native-enriched-html/-/react-native-enriched-html-1.3.0.tgz#a6e63652c4aa57a55251e6e9294d6397a0315770"

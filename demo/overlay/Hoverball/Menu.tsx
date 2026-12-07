@@ -6,12 +6,9 @@ import Animated, {
 	useSharedValue,
 	withTiming,
 } from 'react-native-reanimated';
-import DropShadow from 'react-native-drop-shadow';
-
 import { Anchor } from './types';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-const AnimatedDropShadow = Animated.createAnimatedComponent(DropShadow);
 
 interface MenuProps {
 	anchor: Anchor;
@@ -56,13 +53,6 @@ export default function Menu({
 			width: width.value,
 			height: height.value,
 			borderRadius: radius.value,
-			shadowColor: '#000',
-			shadowRadius: 8,
-			shadowOpacity: 0.15,
-			shadowOffset: {
-				width: 2,
-				height: 2,
-			},
 		};
 	}, []);
 
@@ -134,7 +124,7 @@ export default function Menu({
 	return (
 		<View style={styles.fill}>
 			<AnimatedPressable style={[styles.mask, maskAnimatedStyle]} onPress={collapse} />
-			<AnimatedDropShadow style={shadowAnimatedStyle}>
+			<Animated.View style={[styles.shadow, shadowAnimatedStyle]}>
 				<Animated.View style={contentAnimatedStyle}>
 					{_renderMenuContent()}
 					<Animated.View
@@ -144,7 +134,7 @@ export default function Menu({
 						{_renderAnchor()}
 					</Animated.View>
 				</Animated.View>
-			</AnimatedDropShadow>
+			</Animated.View>
 		</View>
 	);
 }
@@ -158,6 +148,9 @@ const styles = StyleSheet.create({
 		bottom: 0,
 		left: 0,
 		backgroundColor: 'rgba(15, 23, 42, 0.32)',
+	},
+	shadow: {
+		boxShadow: '2px 2px 16px rgba(0, 0, 0, 0.15)',
 	},
 
 	thumb: {

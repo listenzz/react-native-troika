@@ -7,11 +7,8 @@ import Animated, {
 	useSharedValue,
 	withSpring,
 } from 'react-native-reanimated';
-import DropShadow from 'react-native-drop-shadow';
 import { useOverlayMetrics } from '@sdcx/overlay';
 import { BallProps } from './types';
-
-const AnimatedDropShadow = Animated.createAnimatedComponent(DropShadow);
 
 export default function Ball({
 	anchor,
@@ -38,7 +35,6 @@ export default function Ball({
 			width: anchor.size,
 			height: anchor.size,
 			borderRadius: anchor.size / 2,
-			overflow: 'hidden',
 		};
 	}, []);
 
@@ -86,9 +82,9 @@ export default function Ball({
 		<Animated.View style={animatedStyles}>
 			<GestureHandlerRootView>
 				<GestureDetector gesture={dragGesture}>
-					<AnimatedDropShadow style={[styles.shadow, shadowStyles]}>
+					<Animated.View style={[styles.shadow, shadowStyles]}>
 						<Animated.View style={ballStyles}>{children}</Animated.View>
-					</AnimatedDropShadow>
+					</Animated.View>
 				</GestureDetector>
 			</GestureHandlerRootView>
 		</Animated.View>
@@ -97,12 +93,6 @@ export default function Ball({
 
 const styles = StyleSheet.create({
 	shadow: {
-		shadowColor: '#000',
-		shadowRadius: 8,
-		shadowOpacity: 0.4,
-		shadowOffset: {
-			width: 2,
-			height: 2,
-		},
+		boxShadow: '2px 2px 16px rgba(0, 0, 0, 0.4)',
 	},
 });
