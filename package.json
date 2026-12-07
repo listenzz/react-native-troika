@@ -64,6 +64,7 @@
 		"@sdcx/pager-view": "*",
 		"@sdcx/pdf-viewer": "*",
 		"@sdcx/pull-to-refresh": "*",
+		"@sdcx/share": "*",
 		"@sdcx/video": "*",
 		"@sdcx/wheel-picker": "*",
 		"@shopify/flash-list": "^2.2.0",

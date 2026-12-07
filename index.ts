@@ -19,6 +19,7 @@ import { registerOverlayComponent } from './demo/overlay';
 import { registerFileSystemComponent } from './demo/file-system';
 import { registerArchiveComponent } from './demo/archive';
 import { registerPdfViewerComponent } from './demo/pdf-viewer';
+import { registerShareComponent } from './demo/share';
 import { registerVideoComponent } from './demo/video';
 import { registerWheelPickerComponent } from './demo/wheel-picker';
 
@@ -45,6 +46,7 @@ registerOverlayComponent();
 registerFileSystemComponent();
 registerArchiveComponent();
 registerPdfViewerComponent();
+registerShareComponent();
 registerVideoComponent();
 registerWheelPickerComponent();
 

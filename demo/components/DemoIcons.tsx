@@ -22,6 +22,7 @@ export type DemoIconName =
 	| 'document'
 	| 'folder'
 	| 'archive'
+	| 'share'
 	| 'video'
 	| 'pager';
 
@@ -186,6 +187,13 @@ export function DemoIcon({
 					<Rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5" {...common} />
 					<Path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9" {...common} />
 					<Line x1="10" y1="13.5" x2="14" y2="13.5" {...common} />
+				</>
+			)}
+			{name === 'share' && (
+				<>
+					<Path d="M12 3.5v11" {...common} />
+					<Polyline points="8 7.5 12 3.5 16 7.5" {...common} />
+					<Path d="M5 13.5v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" {...common} />
 				</>
 			)}
 			{name === 'video' && (

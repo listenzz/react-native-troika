@@ -114,6 +114,12 @@ KeyboardInsetsView 是一个 React Native 原生 UI 组件，用于处理软键�
 
 进入 **Archive**，可体验 ZIP/GZIP/TAR/TAR.GZ 往返与 SHA-256 校验、伪装 `.txt.zip` 后缀魔数识别、大文件进度与中途取消，以及路径穿越、解压炸弹、CRC 损坏与加密 ZIP 一键安全自检，源码见 [demo/archive](./demo/archive/ArchiveDemo.tsx)。
 
+### [Share (`@sdcx/share`)](./packages/share/README.md)
+
+基于 React Native 新架构（TurboModule）的零第三方原生依赖系统分享与文档快速预览模块：iOS 使用 `UIActivityViewController`（`LPLinkMetadata` 预览与 iPad Popover 安全锚点）+ `QLPreviewController` + `UIDocumentInteractionController`，Android 使用独占 `ShareFileProvider` + 显式 `ShareChooserReceiver` + `ACTION_SEND` / `ACTION_SEND_MULTIPLE` / `ACTION_VIEW`，零宿主配置与零 `.so` 增量。
+
+进入 **Share**，可体验文本与链接分享、`.log` 改名暂存与 PDF 零拷贝分享、多文件混合分享、QuickLook / `ACTION_VIEW` 文档预览、带锚点的 `openWith` 外部打开以及错误码边界验证，源码见 [demo/share](./demo/share/ShareDemo.tsx)。
+
 ### [WheelPicker](./packages/wheel-picker/README.md)
 
 一个非常简单的 WheelPicker

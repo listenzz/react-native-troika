@@ -113,6 +113,14 @@ const sections: Array<DemoSection<Item>> = [
 				icon: 'archive',
 			},
 			{
+				title: 'Share',
+				routeName: 'ShareDemo',
+				subtitle: '系统分享面板、QuickLook/ACTION_VIEW 预览与外部打开',
+				badge: '8',
+				count: 8,
+				icon: 'share',
+			},
+			{
 				title: 'Image Crop',
 				routeName: 'ImageCropDemo',
 				subtitle: '圆形头像、自由矩形与图像主体识别裁剪',

@@ -1,0 +1,30 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+	<queries>
+		<intent>
+			<action android:name="android.intent.action.VIEW" />
+			<data android:scheme="content" android:mimeType="*/*" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.VIEW" />
+			<data android:mimeType="*/*" />
+		</intent>
+	</queries>
+
+	<application>
+		<provider
+			android:name=".ShareFileProvider"
+			android:authorities="${applicationId}.sdcx.share.fileprovider"
+			android:exported="false"
+			android:grantUriPermissions="true">
+			<meta-data
+				android:name="android.support.FILE_PROVIDER_PATHS"
+				android:resource="@xml/sdcx_share_file_paths" />
+		</provider>
+
+		<receiver
+			android:name=".ShareChooserReceiver"
+			android:exported="false" />
+	</application>
+
+</manifest>
