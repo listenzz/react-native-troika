@@ -9,7 +9,7 @@ import {
 } from '@sdcx/keyboard-insets';
 
 import Reanimated, { AnimatedProps, useEvent, useHandler } from 'react-native-reanimated';
-import type { ViewProps } from 'react-native';
+import { Platform, type ViewProps } from 'react-native';
 
 export interface KeyboardState {
 	height: number;
@@ -71,7 +71,10 @@ function useKeyboardPositionChangedHandler<TContext extends Record<string, unkno
 	},
 	dependencies?: Array<unknown>,
 ) {
-	const { context, doDependenciesDiffer } = useHandler(handlers, dependencies);
+	const { context, doDependenciesDiffer } = useHandler(
+		handlers,
+		Platform.OS === 'web' ? dependencies : undefined,
+	);
 
 	return useEvent<KeyboardPositionChangedEvent>(
 		event => {
@@ -101,7 +104,10 @@ function useKeyboardStatusChangedHandler<TContext extends Record<string, unknown
 	},
 	dependencies?: Array<unknown>,
 ) {
-	const { context, doDependenciesDiffer } = useHandler(handlers, dependencies);
+	const { context, doDependenciesDiffer } = useHandler(
+		handlers,
+		Platform.OS === 'web' ? dependencies : undefined,
+	);
 
 	return useEvent<KeyboardStatusChangedEvent>(
 		event => {

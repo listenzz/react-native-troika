@@ -62,9 +62,9 @@ const sections: Array<DemoSection<Item>> = [
 			{
 				title: 'Keyboard Insets',
 				routeName: 'Keyboard',
-				subtitle: '连续表单避让、聊天输入栏与 Modal 弹层',
-				badge: '6',
-				count: 6,
+				subtitle: '原生与 H5 富文本工具栏、连续表单避让与聊天输入栏',
+				badge: '8',
+				count: 8,
 				icon: 'keyboard',
 			},
 			{

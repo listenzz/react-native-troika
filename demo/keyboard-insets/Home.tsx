@@ -10,6 +10,16 @@ interface Item extends DemoItem {
 
 const data: Array<Item> = [
 	{
+		title: '富文本编辑器（Enriched HTML）',
+		routeName: 'EnrichedEditor',
+		subtitle: '原生富文本、吸顶排版工具栏、配色抽屉与预览切换',
+	},
+	{
+		title: '富文本编辑器（TenTap H5）',
+		routeName: 'WebViewEditor',
+		subtitle: '@10play/tentap-editor (Tiptap 3) 与原生工具栏键盘协同',
+	},
+	{
 		title: 'Touch Offset 测试（验证 getContentOriginOffset）',
 		routeName: 'TouchOffsetTest',
 		subtitle: '键盘偏移与触摸位置验证',

@@ -50,6 +50,7 @@
 		"yaml": "2.9.1"
 	},
 	"dependencies": {
+		"@10play/tentap-editor": "^1.1.0",
 		"@react-native-community/hooks": "^3.0.0",
 		"@sdcx/activity-indicator": "*",
 		"@sdcx/archive": "*",
@@ -77,6 +78,7 @@
 		"react": "19.3.0",
 		"react-native": "0.88.1",
 		"react-native-drop-shadow": "^1.0.3",
+		"react-native-enriched-html": "^1.3.0",
 		"react-native-fast-image": "^8.6.3",
 		"react-native-gesture-handler": "^2.33.1",
 		"react-native-haptic-feedback": "^2.3.3",
