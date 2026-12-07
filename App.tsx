@@ -81,6 +81,14 @@ const sections: Array<DemoSection<Item>> = [
 		title: '控件与媒体',
 		data: [
 			{
+				title: 'Video',
+				routeName: 'VideoDemo',
+				subtitle: 'AVPlayer + AndroidX Media3、Reanimated 控制条与无缝全屏',
+				badge: '5',
+				count: 5,
+				icon: 'video',
+			},
+			{
 				title: 'PdfViewer',
 				routeName: 'PdfViewerDemo',
 				subtitle: '原生 PDFKit 与 Android 瓦片渲染、深缩放与旋转保位',

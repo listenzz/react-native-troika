@@ -18,6 +18,7 @@ import { registerImageCropComponent } from './demo/image-crop';
 import { registerOverlayComponent } from './demo/overlay';
 import { registerFileSystemComponent } from './demo/file-system';
 import { registerPdfViewerComponent } from './demo/pdf-viewer';
+import { registerVideoComponent } from './demo/video';
 import { registerWheelPickerComponent } from './demo/wheel-picker';
 
 // 配置全局样式
@@ -42,6 +43,7 @@ registerImageCropComponent();
 registerOverlayComponent();
 registerFileSystemComponent();
 registerPdfViewerComponent();
+registerVideoComponent();
 registerWheelPickerComponent();
 
 Navigation.registerComponent('ActivityIndicator', () => ActivityIndicator);

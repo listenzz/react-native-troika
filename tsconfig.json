@@ -13,6 +13,7 @@
 			"@sdcx/pdf-viewer": ["./packages/pdf-viewer/src"],
 			"@sdcx/keyboard-insets": ["./packages/keyboard-insets/src"],
 			"@sdcx/image-crop": ["./packages/image-crop/src"],
+			"@sdcx/video": ["./packages/video/src"],
 			"@sdcx/wheel-picker": ["./packages/wheel-picker/src"]
 		},
 		"types": ["jest"]

@@ -1,0 +1,61 @@
+{
+	"name": "@sdcx/video",
+	"description": "A React Native New Architecture (Fabric) video player component powered by AVFoundation on iOS and AndroidX Media3 on Android.",
+	"version": "1.0.0",
+	"main": "./dist/index",
+	"module": "./dist/index",
+	"types": "./dist/index.d.ts",
+	"react-native": "src/index",
+	"source": "src/index",
+	"nativePackage": true,
+	"files": [
+		"src",
+		"dist",
+		"android",
+		"ios",
+		"react-native.config.js",
+		"SDCXVideo.podspec",
+		"LICENSE",
+		"README.md",
+		"!android/build",
+		"!ios/build",
+		"!**/__tests__"
+	],
+	"repository": "https://github.com/listenzz/react-native-troika",
+	"homepage": "https://github.com/listenzz/react-native-troika/tree/master/packages/video#readme",
+	"author": "sdcx",
+	"license": "MIT",
+	"keywords": [
+		"react-native",
+		"video",
+		"video-player",
+		"fabric",
+		"avplayer",
+		"media3",
+		"exoplayer"
+	],
+	"scripts": {
+		"build": "rm -rf ./dist && tsc -p tsconfig.json",
+		"prepare": "npm run build",
+		"tsc": "tsc",
+		"lint": "eslint . --fix --ext .js,.jsx,.ts,.tsx"
+	},
+	"codegenConfig": {
+		"name": "sdcxvideo",
+		"type": "components",
+		"jsSrcsDir": "src",
+		"android": {
+			"javaPackageName": "com.sdcx.video"
+		},
+		"ios": {
+			"componentProvider": {
+				"SDCXVideoView": "SDCXVideoComponentView"
+			}
+		}
+	},
+	"peerDependencies": {
+		"react": ">=18",
+		"react-native": ">=0.82"
+	},
+	"devDependencies": {}
+}

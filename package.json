@@ -63,6 +63,7 @@
 		"@sdcx/pager-view": "*",
 		"@sdcx/pdf-viewer": "*",
 		"@sdcx/pull-to-refresh": "*",
+		"@sdcx/video": "*",
 		"@sdcx/wheel-picker": "*",
 		"@shopify/flash-list": "^2.2.0",
 		"hybrid-navigation": "5.0.0",

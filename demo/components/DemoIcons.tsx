@@ -21,6 +21,7 @@ export type DemoIconName =
 	| 'grid'
 	| 'document'
 	| 'folder'
+	| 'video'
 	| 'pager';
 
 interface DemoIconProps {
@@ -178,6 +179,12 @@ export function DemoIcon({
 					d="M3.5 6.5A2 2 0 0 1 5.5 4.5h4.2l2 2.2h6.8a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V6.5z"
 					{...common}
 				/>
+			)}
+			{name === 'video' && (
+				<>
+					<Rect x="3" y="5.5" width="18" height="13" rx="3" {...common} />
+					<Path d="M10 9.5l5 2.5-5 2.5v-5z" {...common} />
+				</>
 			)}
 			{name === 'pager' && (
 				<>
