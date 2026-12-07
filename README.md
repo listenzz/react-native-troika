@@ -108,6 +108,12 @@ KeyboardInsetsView 是一个 React Native 原生 UI 组件，用于处理软键�
 
 进入 **FileSystem**，可体验目录与存储空间查询、原子读写与 1.5 MB UTF-8 读耗时测速、原生 `concatFiles` + MD5/SHA-256、可取消下载、404 错误体与超时边界、Binary PUT / Multipart POST 流式上传，以及后台大文件下载暂停/续传、后台上传与单次 `background: true` 传输，源码见 [demo/file-system](./demo/file-system/FileSystemDemo.tsx)。
 
+### [Archive (`@sdcx/archive`)](./packages/archive/README.md)
+
+基于 React Native 新架构（TurboModule）的零第三方原生依赖流式归档与压缩模块：iOS 仅链接系统 `libz` 与 `Foundation`，Android 仅使用 JDK `java.util.zip` / `java.io`（零 `.so` 增量，天然满足 16KB 页对齐），支持 `zip`（含 ZIP64）、`gzip`（含多成员）、`tar`（POSIX ustar / GNU LongName / PAX）与单遍流式 `tar.gz`、魔数自动识别、免落盘 `listEntries`、`AbortSignal` 取消、进度回调以及 Zip/Tar Slip 与解压炸弹防护。
+
+进入 **Archive**，可体验 ZIP/GZIP/TAR/TAR.GZ 往返与 SHA-256 校验、伪装 `.txt.zip` 后缀魔数识别、大文件进度与中途取消，以及路径穿越、解压炸弹、CRC 损坏与加密 ZIP 一键安全自检，源码见 [demo/archive](./demo/archive/ArchiveDemo.tsx)。
+
 ### [WheelPicker](./packages/wheel-picker/README.md)
 
 一个非常简单的 WheelPicker

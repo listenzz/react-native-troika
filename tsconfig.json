@@ -4,6 +4,7 @@
 		"ignoreDeprecations": "5.0",
 		"paths": {
 			"@sdcx/activity-indicator": ["./packages/activity-indicator/src"],
+			"@sdcx/archive": ["./packages/archive/src"],
 			"@sdcx/bottom-sheet": ["./packages/bottom-sheet/src"],
 			"@sdcx/nested-scroll": ["./packages/nested-scroll/src"],
 			"@sdcx/pull-to-refresh": ["./packages/pull-to-refresh/src"],

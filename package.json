@@ -52,6 +52,7 @@
 	"dependencies": {
 		"@react-native-community/hooks": "^3.0.0",
 		"@sdcx/activity-indicator": "*",
+		"@sdcx/archive": "*",
 		"@sdcx/bottom-sheet": "*",
 		"@sdcx/coordination": "*",
 		"@sdcx/file-system": "*",

@@ -21,6 +21,7 @@ export type DemoIconName =
 	| 'grid'
 	| 'document'
 	| 'folder'
+	| 'archive'
 	| 'video'
 	| 'pager';
 
@@ -179,6 +180,13 @@ export function DemoIcon({
 					d="M3.5 6.5A2 2 0 0 1 5.5 4.5h4.2l2 2.2h6.8a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V6.5z"
 					{...common}
 				/>
+			)}
+			{name === 'archive' && (
+				<>
+					<Rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5" {...common} />
+					<Path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9" {...common} />
+					<Line x1="10" y1="13.5" x2="14" y2="13.5" {...common} />
+				</>
 			)}
 			{name === 'video' && (
 				<>

@@ -105,6 +105,14 @@ const sections: Array<DemoSection<Item>> = [
 				icon: 'folder',
 			},
 			{
+				title: 'Archive',
+				routeName: 'ArchiveDemo',
+				subtitle: '流式 ZIP/GZIP/TAR/TAR.GZ、魔数识别与安全边界防护',
+				badge: '6',
+				count: 6,
+				icon: 'archive',
+			},
+			{
 				title: 'Image Crop',
 				routeName: 'ImageCropDemo',
 				subtitle: '圆形头像、自由矩形与图像主体识别裁剪',
