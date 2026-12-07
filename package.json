@@ -61,6 +61,7 @@
 		"@sdcx/nested-scroll-webview": "*",
 		"@sdcx/overlay": "*",
 		"@sdcx/pager-view": "*",
+		"@sdcx/pdf-viewer": "*",
 		"@sdcx/pull-to-refresh": "*",
 		"@sdcx/wheel-picker": "*",
 		"@shopify/flash-list": "^2.2.0",

@@ -90,6 +90,12 @@ KeyboardInsetsView 是一个 React Native 原生 UI 组件，用于处理软键�
 
 进入 **Overlay → Overlay 协同与分层**，可验证多浮层 `zIndex` 排序、局部穿透、实时安全区与快速启停压测，源码见 [CoordinationScreen](./demo/overlay/CoordinationScreen.tsx)。
 
+### [PdfViewer (`@sdcx/pdf-viewer`)](./packages/pdf-viewer/README.md)
+
+基于 React Native 新架构（Fabric）的零第三方原生依赖 PDF 阅读组件：iOS 使用系统 `PDFKit`，Android 使用系统 `PdfRenderer` 搭配自研单画布双层瓦片渲染引擎（天然满足 16KB 页对齐，零 `.so` 增量），支持双指焦点缩放、惯性拖拽、双击动画缩放、横竖屏旋转保持阅读位置与 `PagerView` 多实例手势仲裁。
+
+进入 **PdfViewer**，可体验在线 PDF 缓存下载、14 页技术文档旋转保位、宽幅横向速查表 6x 瓦片缩放、混合尺寸/旋转页面、`PagerView` 双实例并列与异常文件容错恢复，源码见 [demo/pdf-viewer](./demo/pdf-viewer/PdfViewerDemo.tsx)。
+
 ### [FileSystem (`@sdcx/file-system`)](./packages/file-system/README.md)
 
 基于 React Native 新架构（TurboModule）的零第三方原生依赖文件系统与前后台传输模块：iOS 使用 `NSFileManager` + `NSURLSession`（含系统后台会话 `nsurlsessiond` 与断点续传）+ `CommonCrypto`，Android 使用原生 I/O + 复用 RN 内置 OkHttp3 + 零依赖 `ForegroundService`（`dataSync`）与 HTTP `Range` 断点续传，支持后台线程原生 UTF-8/Base64 读写、覆盖式拷贝/移动、原生流式拼接与哈希、带 `AbortSignal` 与非 2xx 错误体捕获的原子下载、原始二进制流 `PUT` / `multipart` 上传，以及持久化后台任务管理与冷启动接管。

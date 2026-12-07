@@ -1,0 +1,13 @@
+{
+	"extends": "@react-native/typescript-config",
+	"compilerOptions": {
+		"declaration": true,
+		"rootDir": "./src",
+		"outDir": "./dist",
+		"noEmit": false,
+		"strict": true,
+		"noImplicitAny": true,
+		"allowImportingTsExtensions": false
+	},
+	"include": ["./src/**/*"]
+}

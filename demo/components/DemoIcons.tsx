@@ -19,6 +19,7 @@ export type DemoIconName =
 	| 'bell'
 	| 'sliders'
 	| 'grid'
+	| 'document'
 	| 'folder'
 	| 'pager';
 
@@ -162,6 +163,14 @@ export function DemoIcon({
 					<Rect x="13.5" y="4" width="6.5" height="6.5" rx="2" {...common} />
 					<Rect x="4" y="13.5" width="6.5" height="6.5" rx="2" {...common} />
 					<Rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" {...common} />
+				</>
+			)}
+			{name === 'document' && (
+				<>
+					<Path d="M6.5 3.5h7.5l4.5 4.5v12.5a1.5 1.5 0 0 1-1.5 1.5h-10.5a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5z" {...common} />
+					<Polyline points="14 3.5 14 8.5 18.5 8.5" {...common} />
+					<Line x1="8.5" y1="12.5" x2="15.5" y2="12.5" {...common} />
+					<Line x1="8.5" y1="16" x2="13.5" y2="16" {...common} />
 				</>
 			)}
 			{name === 'folder' && (

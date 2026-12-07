@@ -1,0 +1,58 @@
+{
+	"name": "@sdcx/pdf-viewer",
+	"description": "A native React Native New Architecture (Fabric) PDF viewer powered by PDFKit on iOS and tiled PdfRenderer on Android.",
+	"version": "1.0.0",
+	"main": "./dist/index",
+	"module": "./dist/index",
+	"types": "./dist/index.d.ts",
+	"react-native": "src/index",
+	"source": "src/index",
+	"nativePackage": true,
+	"files": [
+		"src",
+		"dist",
+		"android",
+		"ios",
+		"react-native.config.js",
+		"RNPdfViewer.podspec",
+		"!android/build",
+		"!ios/build",
+		"!**/__tests__"
+	],
+	"repository": "https://github.com/listenzz/react-native-troika",
+	"homepage": "https://github.com/listenzz/react-native-troika/tree/master/packages/pdf-viewer#readme",
+	"author": "sdcx",
+	"license": "MIT",
+	"keywords": [
+		"react-native",
+		"pdf",
+		"pdf-viewer",
+		"fabric",
+		"pdfkit",
+		"pdfrenderer"
+	],
+	"scripts": {
+		"build": "rm -rf ./dist && tsc -p tsconfig.json",
+		"prepare": "npm run build",
+		"tsc": "tsc",
+		"lint": "eslint . --fix --ext .js,.jsx,.ts,.tsx"
+	},
+	"codegenConfig": {
+		"name": "pdfviewer",
+		"type": "components",
+		"jsSrcsDir": "src",
+		"android": {
+			"javaPackageName": "com.reactnative.pdfviewer"
+		},
+		"ios": {
+			"componentProvider": {
+				"PdfViewer": "RNPdfViewerComponentView"
+			}
+		}
+	},
+	"peerDependencies": {
+		"react": ">=18",
+		"react-native": ">=0.82"
+	},
+	"devDependencies": {}
+}

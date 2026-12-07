@@ -10,6 +10,7 @@
 			"@sdcx/overlay": ["./packages/overlay/src"],
 			"@sdcx/pager-view": ["./packages/pager-view/src"],
 			"@sdcx/file-system": ["./packages/file-system/src"],
+			"@sdcx/pdf-viewer": ["./packages/pdf-viewer/src"],
 			"@sdcx/keyboard-insets": ["./packages/keyboard-insets/src"],
 			"@sdcx/image-crop": ["./packages/image-crop/src"],
 			"@sdcx/wheel-picker": ["./packages/wheel-picker/src"]

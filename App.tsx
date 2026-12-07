@@ -81,6 +81,14 @@ const sections: Array<DemoSection<Item>> = [
 		title: '控件与媒体',
 		data: [
 			{
+				title: 'PdfViewer',
+				routeName: 'PdfViewerDemo',
+				subtitle: '原生 PDFKit 与 Android 瓦片渲染、深缩放与旋转保位',
+				badge: '5',
+				count: 5,
+				icon: 'document',
+			},
+			{
 				title: 'FileSystem',
 				routeName: 'FileSystemDemo',
 				subtitle: '原生 UTF-8/Base64、拼接哈希、原子下载与流式上传',
