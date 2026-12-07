@@ -84,6 +84,12 @@ KeyboardInsetsView 是一个 React Native 原生 UI 组件，用于处理软键�
 
 进入 **Overlay → Overlay 协同与分层**，可验证多浮层 `zIndex` 排序、局部穿透、实时安全区与快速启停压测，源码见 [CoordinationScreen](./demo/overlay/CoordinationScreen.tsx)。
 
+### [FileSystem (`@sdcx/file-system`)](./packages/file-system/README.md)
+
+基于 React Native 新架构（TurboModule）的零第三方原生依赖文件系统与前后台传输模块：iOS 使用 `NSFileManager` + `NSURLSession`（含系统后台会话 `nsurlsessiond` 与断点续传）+ `CommonCrypto`，Android 使用原生 I/O + 复用 RN 内置 OkHttp3 + 零依赖 `ForegroundService`（`dataSync`）与 HTTP `Range` 断点续传，支持后台线程原生 UTF-8/Base64 读写、覆盖式拷贝/移动、原生流式拼接与哈希、带 `AbortSignal` 与非 2xx 错误体捕获的原子下载、原始二进制流 `PUT` / `multipart` 上传，以及持久化后台任务管理与冷启动接管。
+
+进入 **FileSystem**，可体验目录与存储空间查询、原子读写与 1.5 MB UTF-8 读耗时测速、原生 `concatFiles` + MD5/SHA-256、可取消下载、404 错误体与超时边界、Binary PUT / Multipart POST 流式上传，以及后台大文件下载暂停/续传、后台上传与单次 `background: true` 传输，源码见 [demo/file-system](./demo/file-system/FileSystemDemo.tsx)。
+
 ### [WheelPicker](./packages/wheel-picker/README.md)
 
 一个非常简单的 WheelPicker

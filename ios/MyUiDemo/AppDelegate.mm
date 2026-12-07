@@ -10,6 +10,7 @@
 #import <React/RCTDevMenu.h>
 
 #import <HybridNavigation/HybridNavigation.h>
+#import <RNFileSystem/RNFileSystemBackgroundTransfer.h>
 #import <RNOverlay/RNOverlayModule.h>
 
 @interface ReactNativeDelegate : RCTDefaultReactNativeFactoryDelegate
@@ -90,6 +91,13 @@
 // iOS 9.x or newer
 - (BOOL)application:(UIApplication *)application openURL:(NSURL *)url options:(NSDictionary<UIApplicationOpenURLOptionsKey,id> *)options {
     return [RCTLinkingManager application:application openURL:url options:options];
+}
+
+- (void)application:(UIApplication *)application
+handleEventsForBackgroundURLSession:(NSString *)identifier
+  completionHandler:(void (^)(void))completionHandler {
+    [RNFileSystemBackgroundTransfer handleEventsForBackgroundURLSession:identifier
+                                                      completionHandler:completionHandler];
 }
 
 @end

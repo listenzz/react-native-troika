@@ -15,6 +15,7 @@ import { registerBottomSheetComponent } from './demo/bottom-sheet';
 import { registerKeyboardComponent } from './demo/keyboard-insets';
 import { registerImageCropComponent } from './demo/image-crop';
 import { registerOverlayComponent } from './demo/overlay';
+import { registerFileSystemComponent } from './demo/file-system';
 import { registerWheelPickerComponent } from './demo/wheel-picker';
 
 // 配置全局样式
@@ -36,6 +37,7 @@ registerBottomSheetComponent();
 registerKeyboardComponent();
 registerImageCropComponent();
 registerOverlayComponent();
+registerFileSystemComponent();
 registerWheelPickerComponent();
 
 Navigation.registerComponent('ActivityIndicator', () => ActivityIndicator);

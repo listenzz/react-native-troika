@@ -73,6 +73,14 @@ const sections: Array<DemoSection<Item>> = [
 		title: '控件与媒体',
 		data: [
 			{
+				title: 'FileSystem',
+				routeName: 'FileSystemDemo',
+				subtitle: '原生 UTF-8/Base64、拼接哈希、原子下载与流式上传',
+				badge: '6',
+				count: 6,
+				icon: 'folder',
+			},
+			{
 				title: 'Image Crop',
 				routeName: 'ImageCropDemo',
 				subtitle: '圆形头像、自由矩形与图像主体识别裁剪',

@@ -18,7 +18,8 @@ export type DemoIconName =
 	| 'sparkles'
 	| 'bell'
 	| 'sliders'
-	| 'grid';
+	| 'grid'
+	| 'folder';
 
 interface DemoIconProps {
 	name: DemoIconName;
@@ -161,6 +162,12 @@ export function DemoIcon({
 					<Rect x="4" y="13.5" width="6.5" height="6.5" rx="2" {...common} />
 					<Rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" {...common} />
 				</>
+			)}
+			{name === 'folder' && (
+				<Path
+					d="M3.5 6.5A2 2 0 0 1 5.5 4.5h4.2l2 2.2h6.8a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V6.5z"
+					{...common}
+				/>
 			)}
 		</Svg>
 	);
