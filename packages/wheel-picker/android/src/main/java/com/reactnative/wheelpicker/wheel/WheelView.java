@@ -3,718 +3,949 @@ package com.reactnative.wheelpicker.wheel;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.Rect;
 import android.graphics.Typeface;
-import android.os.Handler;
+import android.os.Build;
+import android.os.SystemClock;
+import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.AttributeSet;
-import android.util.Log;
-import android.util.TypedValue;
-import android.view.GestureDetector;
-import android.view.Gravity;
+import android.view.Choreographer;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
 
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
+import androidx.annotation.Nullable;
 
 /**
- * 3d滚轮控件
+ * 3D cylindrical wheel picker view aligned with iOS UIPickerView visuals and scroll physics.
  */
 public class WheelView extends View {
 
-    public enum ACTION { // 点击，滑翔(滑到尽头)，拖拽事件
-        CLICK, FLING, DRAG
-    }
+    private static final float DEFAULT_FONT_SIZE_DP = 14f;
+    private static final float DEFAULT_ITEM_HEIGHT_DP = 36f;
+    private static final int DEFAULT_TEXT_COLOR = Color.BLACK;
 
-    private static final String[] TIME_NUM = {"00", "01", "02", "03", "04", "05", "06", "07", "08", "09"};
+    // Perspective distance expressed as a multiple of cylinder radius (matches UIPickerView curvature).
+    private static final float PERSPECTIVE_DISTANCE_RATIO = 4.5f;
+    private static final double MAX_VISIBLE_RADIAN = Math.PI * 0.5 - 0.01;
+    private static final float OUTER_ALPHA_BASE = 0.48f;
+    private static final double OUTER_ALPHA_POWER = 2.2;
 
-    private Context context;
-    private Handler handler;
-    private GestureDetector gestureDetector;
+    // iOS UIPickerView-like scroll physics constants.
+    private static final float FLING_DECAY_LAMBDA = 4.2f; // ~0.9958/ms exponential decay
+    private static final float SPRING_OMEGA_SNAP = 16f;
+    private static final float SPRING_OMEGA_TAP = 13f;
+    private static final float SPRING_OMEGA_BOUNCE = 14f;
+    private static final float RUBBER_BAND_COEFF = 0.55f;
+    private static final float SETTLE_POSITION_EPSILON_PX = 0.5f;
+    private static final float SETTLE_VELOCITY_EPSILON_DP = 10f;
+    private static final float MAX_FLING_VELOCITY_DP = 6000f;
+    private static final long MAX_TAP_DURATION_MS = 500L;
+    private static final long MIN_HAPTIC_INTERVAL_MS = 18L;
+
+    private static final int ANIM_NONE = 0;
+    private static final int ANIM_FLING = 1;
+    private static final int ANIM_SPRING = 2;
+
+    private final float density;
+    private final int touchSlop;
+    private final int minFlingVelocity;
+    private final int maxFlingVelocity;
+    private final float settleVelocityEpsilonPx;
+
+    private final TextPaint paintCenterText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint paintOuterText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final Matrix transformMatrix = new Matrix();
+    private final float[] matrixValues = new float[9];
+
+    @Nullable
+    private WheelAdapter<?> adapter;
+    @Nullable
     private OnItemSelectedListener onItemSelectedListener;
 
-    private boolean isOptions = false;
-    private boolean isCenterLabel = true;
+    private Typeface typeface = Typeface.DEFAULT;
+    private float textSizePx;
+    private float itemHeight;
+    private int textColorCenter = DEFAULT_TEXT_COLOR;
+    private int textColorOut = DEFAULT_TEXT_COLOR;
+    private boolean isLoop = false;
 
-    // Timer mTimer;
-    private final ScheduledExecutorService mExecutor = Executors.newSingleThreadScheduledExecutor();
-    private ScheduledFuture<?> mFuture;
-
-    private Paint paintOuterText;
-    private Paint paintCenterText;
-
-    private WheelAdapter<?> adapter;
-
-    private String label;//附加单位
-    private int textSize;//选项的文字大小
-    private int maxTextWidth;
-    private int maxTextHeight;
-    private int textXOffset;
-    private float itemHeight;//每行高度
-
-
-    private Typeface typeface = Typeface.MONOSPACE;//字体样式，默认是等宽字体
-    private int textColorOut;
-    private int textColorCenter;
-
-    // 条目间距倍数
-    private float lineSpacingMultiplier = 1.6F;
-    private boolean isLoop;
-
-    // 第一条线Y坐标值
+    // Cached geometry updated on size / itemHeight / font changes.
+    private int viewWidth;
+    private int viewHeight;
+    private float cylinderRadius;
+    private float cameraDistance;
     private float firstLineY;
-    //第二条线Y坐标
     private float secondLineY;
-    //中间label绘制的Y坐标
-    private float centerY;
+    private float textBaselineY;
+    private float halfTextSpan;
 
-    //当前滚动总高度y值
-    private float totalScrollY;
+    // Continuous scroll offset in pixels where k * itemHeight places item k at center.
+    private float scrollOffset = 0f;
+    private int pendingSelectedIndex = 0;
 
-    //初始化默认选中项
-    private int initPosition;
+    // Touch / drag state.
+    @Nullable
+    private VelocityTracker velocityTracker;
+    private boolean isDragging = false;
+    private boolean wasAnimatingOnDown = false;
+    private float downY = 0f;
+    private float lastTouchY = 0f;
+    private long downTimeMs = 0L;
+    private float rawDragOffset = 0f;
 
-    //选中的Item是第几个
-    private int selectedItem;
-    private int preCurrentIndex;
+    // Haptic tick state.
+    private int lastTickRow = 0;
+    private long lastHapticTimeMs = 0L;
 
-    // 绘制几个条目，实际上第一项和最后一项Y轴压缩成0%了，所以可见的数目实际为9
-    private final int itemsVisible = 9;
+    // VSync-driven animation state (UI thread only).
+    private int animMode = ANIM_NONE;
+    private boolean frameCallbackScheduled = false;
+    private boolean animNotifyOnSettle = false;
+    private boolean animFlingHasSnapTarget = false;
+    private long animStartTimeNanos = 0L;
+    private float animStartOffset = 0f;
+    private float animTargetOffset = 0f;
+    private float animInitialVelocity = 0f;
+    private float animDecayLambda = FLING_DECAY_LAMBDA;
+    private float animSpringOmega = SPRING_OMEGA_SNAP;
 
-    private int measuredHeight;// WheelView 控件高度
-    private int measuredWidth;// WheelView 控件宽度
-
-    // 半径
-    private int radius;
-
-    private int mOffset = 0;
-    private float previousY = 0;
-    private long startTime = 0;
-
-    // 修改这个值可以改变滑行速度
-    private static final int VELOCITY_FLING = 5;
-    private int widthMeasureSpec;
-
-    private int mGravity = Gravity.CENTER;
-    private int drawCenterContentStart = 0;//中间选中文字开始绘制位置
-    private int drawOutContentStart = 0;//非中间文字开始绘制位置
-    private static final float SCALE_CONTENT = 0.8F;//非中间文字则用此控制高度，压扁形成3d错觉
-
-    private final float DEFAULT_TEXT_TARGET_SKEW_X = 0.5f;
+    private final Choreographer.FrameCallback frameCallback = new Choreographer.FrameCallback() {
+        @Override
+        public void doFrame(long frameTimeNanos) {
+            frameCallbackScheduled = false;
+            if (animMode == ANIM_NONE) {
+                return;
+            }
+            stepAnimation(frameTimeNanos);
+            if (animMode != ANIM_NONE) {
+                scheduleNextFrame();
+            }
+        }
+    };
 
     public WheelView(Context context) {
         this(context, null);
     }
 
-    public WheelView(Context context, AttributeSet attrs) {
+    public WheelView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
+        density = context.getResources().getDisplayMetrics().density;
+        ViewConfiguration vc = ViewConfiguration.get(context);
+        touchSlop = vc.getScaledTouchSlop();
+        minFlingVelocity = vc.getScaledMinimumFlingVelocity();
+        maxFlingVelocity = Math.min(
+            vc.getScaledMaximumFlingVelocity(),
+            Math.round(MAX_FLING_VELOCITY_DP * density)
+        );
+        settleVelocityEpsilonPx = SETTLE_VELOCITY_EPSILON_DP * density;
 
-        textColorOut = 0xFFa8a8a8;
-        textColorCenter = 0xFF2a2a2a;
-        textSize = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 21, context.getResources().getDisplayMetrics());
+        textSizePx = DEFAULT_FONT_SIZE_DP * density;
+        itemHeight = DEFAULT_ITEM_HEIGHT_DP * density;
 
-        judgeLineSpace();
-        initLoopView(context);
-    }
-
-    /**
-     * 判断间距是否在1.0-4.0之间
-     */
-    private void judgeLineSpace() {
-        if (lineSpacingMultiplier < 1.0f) {
-            lineSpacingMultiplier = 1.0f;
-        } else if (lineSpacingMultiplier > 4.0f) {
-            lineSpacingMultiplier = 4.0f;
-        }
-    }
-
-    private void initLoopView(Context context) {
-        this.context = context;
-        handler = new MessageHandler(this);
-        gestureDetector = new GestureDetector(context, new LoopViewGestureListener(this));
-        gestureDetector.setIsLongpressEnabled(false);
-        isLoop = true;
-
-        totalScrollY = 0;
-        initPosition = -1;
         initPaints();
+        updateFontMetrics();
     }
 
     private void initPaints() {
-        paintOuterText = new Paint();
-        paintOuterText.setColor(textColorOut);
-        paintOuterText.setAntiAlias(true);
-        paintOuterText.setTypeface(typeface);
-        paintOuterText.setTextSize(textSize);
-
-        paintCenterText = new Paint();
         paintCenterText.setColor(textColorCenter);
-        paintCenterText.setAntiAlias(true);
-        paintCenterText.setTextScaleX(1.1F);
         paintCenterText.setTypeface(typeface);
-        paintCenterText.setTextSize(textSize);
+        paintCenterText.setTextSize(textSizePx);
+        paintCenterText.setTextAlign(Paint.Align.CENTER);
+        paintCenterText.setSubpixelText(true);
 
-        setLayerType(LAYER_TYPE_SOFTWARE, null);
-    }
-
-    private void reMeasure() {//重新测量
-        if (adapter == null) {
-            return;
-        }
-
-        measureTextWidthHeight();
-
-        //半圆的周长 = item高度乘以item数目-1
-        int halfCircumference = (int) (itemHeight * (itemsVisible - 1));
-        //整个圆的周长除以PI得到直径，这个直径用作控件的总高度
-        measuredHeight = (int) ((halfCircumference * 2) / Math.PI);
-        //求出半径
-        radius = (int) (halfCircumference / Math.PI);
-        //控件宽度，这里支持weight
-        measuredWidth = MeasureSpec.getSize(widthMeasureSpec);
-        //计算两条横线 和 选中项画笔的基线Y位置
-        firstLineY = (measuredHeight - itemHeight) / 2.0F;
-        secondLineY = (measuredHeight + itemHeight) / 2.0F;
-        centerY = secondLineY - (itemHeight - maxTextHeight) / 2.0f;
-
-        //初始化显示的item的position
-        if (initPosition == -1) {
-            if (isLoop) {
-                initPosition = (adapter.getItemsCount() + 1) / 2;
-            } else {
-                initPosition = 0;
-            }
-        }
-        preCurrentIndex = initPosition;
-    }
-
-    /**
-     * 计算最大length的Text的宽高度
-     */
-    private void measureTextWidthHeight() {
-        Rect rect = new Rect();
-        for (int i = 0; i < adapter.getItemsCount(); i++) {
-            String str = getContentText(adapter.getItem(i));
-            paintCenterText.getTextBounds(str, 0, str.length(), rect);
-            int textWidth = rect.width();
-            if (textWidth > maxTextWidth) {
-                maxTextWidth = textWidth;
-            }
-            int textHeight = rect.height();
-            if (textHeight > maxTextHeight) {
-                maxTextHeight = rect.height();
-            }
-        }
-    }
-
-    public void smoothScroll(ACTION action) {//平滑滚动的实现
-        cancelFuture();
-        if (action == ACTION.FLING || action == ACTION.DRAG) {
-            mOffset = (int) ((totalScrollY % itemHeight + itemHeight) % itemHeight);
-            if ((float) mOffset > itemHeight / 2.0F) {//如果超过Item高度的一半，滚动到下一个Item去
-                mOffset = (int) (itemHeight - (float) mOffset);
-            } else {
-                mOffset = -mOffset;
-            }
-        }
-        //停止的时候，位置有偏移，不是全部都能正确停止到中间位置的，这里把文字位置挪回中间去
-        mFuture = mExecutor.scheduleWithFixedDelay(new SmoothScrollTimerTask(this, mOffset), 0, 10, TimeUnit.MILLISECONDS);
-    }
-
-    public final void scrollBy(float velocityY) {//滚动惯性的实现
-        cancelFuture();
-        mFuture = mExecutor.scheduleWithFixedDelay(new InertiaTimerTask(this, velocityY), 0, VELOCITY_FLING, TimeUnit.MILLISECONDS);
-    }
-
-    public void cancelFuture() {
-        if (mFuture != null && !mFuture.isCancelled()) {
-            mFuture.cancel(true);
-            mFuture = null;
-        }
-    }
-
-    /**
-     * 设置是否循环滚动
-     *
-     * @param cyclic 是否循环
-     */
-    public final void setCyclic(boolean cyclic) {
-        isLoop = cyclic;
-    }
-
-    public final void setTypeface(Typeface font) {
-        typeface = font;
+        paintOuterText.setColor(textColorOut);
         paintOuterText.setTypeface(typeface);
-        paintCenterText.setTypeface(typeface);
+        paintOuterText.setTextSize(textSizePx);
+        paintOuterText.setTextAlign(Paint.Align.CENTER);
+        paintOuterText.setSubpixelText(true);
     }
 
-    public final void setTextSize(float size) {
-        if (size > 0.0F) {
-            textSize = (int) (context.getResources().getDisplayMetrics().density * size);
-            paintOuterText.setTextSize(textSize);
-            paintCenterText.setTextSize(textSize);
-        }
+    private void updateFontMetrics() {
+        Paint.FontMetrics fm = paintCenterText.getFontMetrics();
+        textBaselineY = -(fm.ascent + fm.descent) * 0.5f;
+        halfTextSpan = Math.max(itemHeight * 0.5f, (fm.descent - fm.ascent) * 0.5f + 2f);
     }
 
-    public final void setCurrentItem(int currentItem) {
-        //不添加这句,当这个wheelView不可见时,默认都是0,会导致获取到的时间错误
-        this.selectedItem = currentItem;
-        this.initPosition = currentItem;
-        totalScrollY = 0;//回归顶部，不然重设setCurrentItem的话位置会偏移的，就会显示出不对位置的数据
-        invalidate();
-    }
-
-    public final void setOnItemSelectedListener(OnItemSelectedListener OnItemSelectedListener) {
-        this.onItemSelectedListener = OnItemSelectedListener;
-    }
-
-    public final void setAdapter(WheelAdapter<?> adapter) {
-        this.adapter = adapter;
-        reMeasure();
-        invalidate();
-    }
-
-    public final WheelAdapter<?> getAdapter() {
-        return adapter;
-    }
-
-    public final int getCurrentItem() {
-        // return selectedItem;
-        if (adapter == null) {
-            return 0;
-        }
-        if (isLoop && (selectedItem < 0 || selectedItem >= adapter.getItemsCount())) {
-            return Math.max(0, Math.min(Math.abs(Math.abs(selectedItem) - adapter.getItemsCount()), adapter.getItemsCount() - 1));
-        }
-        return Math.max(0, Math.min(selectedItem, adapter.getItemsCount() - 1));
-    }
-
-    public final void onItemSelected() {
-        if (onItemSelectedListener != null) {
-            postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    onItemSelectedListener.onItemSelected(getCurrentItem());
-                }
-            }, 200L);
-        }
-    }
-
-    @Override
-    protected void onDraw(Canvas canvas) {
-        if (adapter == null) {
+    private void updateGeometry() {
+        if (viewHeight <= 0) {
             return;
         }
-        //initPosition越界会造成preCurrentIndex的值不正确
-        initPosition = Math.min(Math.max(0, initPosition), adapter.getItemsCount() - 1);
-
-        //可见的item数组
-        @SuppressLint("DrawAllocation")
-        Object visibles[] = new Object[itemsVisible];
-        //滚动的Y值高度除去每行Item的高度，得到滚动了多少个item，即change数
-        //滚动偏移值,用于记录滚动了多少个item
-        int change = (int) (totalScrollY / itemHeight);
-        // Log.d("change", "" + change);
-
-        try {
-            //滚动中实际的预选中的item(即经过了中间位置的item) ＝ 滑动前的位置 ＋ 滑动相对位置
-            preCurrentIndex = initPosition + change % adapter.getItemsCount();
-
-        } catch (ArithmeticException e) {
-            Log.e("WheelView", "出错了！adapter.getItemsCount() == 0，联动数据不匹配");
-        }
-        if (!isLoop) {//不循环的情况
-            if (preCurrentIndex < 0) {
-                preCurrentIndex = 0;
-            }
-            if (preCurrentIndex > adapter.getItemsCount() - 1) {
-                preCurrentIndex = adapter.getItemsCount() - 1;
-            }
-        } else {//循环
-            if (preCurrentIndex < 0) {//举个例子：如果总数是5，preCurrentIndex ＝ －1，那么preCurrentIndex按循环来说，其实是0的上面，也就是4的位置
-                preCurrentIndex = adapter.getItemsCount() + preCurrentIndex;
-            }
-            if (preCurrentIndex > adapter.getItemsCount() - 1) {//同理上面,自己脑补一下
-                preCurrentIndex = preCurrentIndex - adapter.getItemsCount();
-            }
-        }
-        //跟滚动流畅度有关，总滑动距离与每个item高度取余，即并不是一格格的滚动，每个item不一定滚到对应Rect里的，这个item对应格子的偏移值
-        float itemHeightOffset = (totalScrollY % itemHeight);
-
-        // 设置数组中每个元素的值
-        int counter = 0;
-        while (counter < itemsVisible) {
-            int index = preCurrentIndex - (itemsVisible / 2 - counter);//索引值，即当前在控件中间的item看作数据源的中间，计算出相对源数据源的index值
-            //判断是否循环，如果是循环数据源也使用相对循环的position获取对应的item值，如果不是循环则超出数据源范围使用""空白字符串填充，在界面上形成空白无数据的item项
-            if (isLoop && adapter.getItemsCount() > 0) {
-                index = getLoopMappingIndex(index);
-                visibles[counter] = adapter.getItem(index);
-            } else if (index < 0) {
-                visibles[counter] = "";
-            } else if (index > adapter.getItemsCount() - 1) {
-                visibles[counter] = "";
-            } else {
-                visibles[counter] = adapter.getItem(index);
-            }
-
-            counter++;
-        }
-
-        //只显示选中项Label文字的模式，并且Label文字不为空，则进行绘制
-        if (!TextUtils.isEmpty(label) && isCenterLabel) {
-            //绘制文字，靠右并留出空隙
-            int drawRightContentStart = measuredWidth - getTextWidth(paintCenterText, label);
-            canvas.drawText(label, drawRightContentStart, centerY, paintCenterText);
-        }
-
-        counter = 0;
-        while (counter < itemsVisible) {
-            canvas.save();
-            // 弧长 L = itemHeight * counter - itemHeightOffset
-            // 求弧度 α = L / r  (弧长/半径) [0,π]
-            double radian = ((itemHeight * counter - itemHeightOffset)) / radius;
-            // 弧度转换成角度(把半圆以Y轴为轴心向右转90度，使其处于第一象限及第四象限
-            // angle [-90°,90°]
-            float angle = (float) (90D - (radian / Math.PI) * 180D);//item第一项,从90度开始，逐渐递减到 -90度
-
-            // 计算取值可能有细微偏差，保证负90°到90°以外的不绘制
-            if (angle >= 90F || angle <= -90F) {
-                canvas.restore();
-            } else {
-                // 根据当前角度计算出偏差系数，用以在绘制时控制文字的 水平移动 透明度 倾斜程度
-                float offsetCoefficient = (float) Math.pow(Math.abs(angle) / 90f, 2.2);
-                //获取内容文字
-                String contentText;
-
-                //如果是label每项都显示的模式，并且item内容不为空、label 也不为空
-                if (!isCenterLabel && !TextUtils.isEmpty(label) && !TextUtils.isEmpty(getContentText(visibles[counter]))) {
-                    contentText = getContentText(visibles[counter]) + label;
-                } else {
-                    contentText = getContentText(visibles[counter]);
-                }
-
-                reMeasureTextSize(contentText);
-                //计算开始绘制的位置
-                measuredCenterContentStart(contentText);
-                measuredOutContentStart(contentText);
-                float translateY = (float) (radius - Math.cos(radian) * radius - (Math.sin(radian) * maxTextHeight) / 2D);
-                //根据Math.sin(radian)来更改canvas坐标系原点，然后缩放画布，使得文字高度进行缩放，形成弧形3d视觉差
-                canvas.translate(0.0F, translateY);
-//                canvas.scale(1.0F, (float) Math.sin(radian));
-                if (translateY <= firstLineY && maxTextHeight + translateY >= firstLineY) {
-                    // 条目经过第一条线
-                    canvas.save();
-                    canvas.clipRect(0, 0, measuredWidth, firstLineY - translateY);
-                    canvas.scale(1.0F, (float) Math.sin(radian) * SCALE_CONTENT);
-                    canvas.drawText(contentText, drawOutContentStart, maxTextHeight, paintOuterText);
-                    canvas.restore();
-                    canvas.save();
-                    canvas.clipRect(0, firstLineY - translateY, measuredWidth, (int) (itemHeight));
-                    canvas.scale(1.0F, (float) Math.sin(radian));
-                    canvas.drawText(contentText, drawCenterContentStart, maxTextHeight, paintCenterText);
-                    canvas.restore();
-                } else if (translateY <= secondLineY && maxTextHeight + translateY >= secondLineY) {
-                    // 条目经过第二条线
-                    canvas.save();
-                    canvas.clipRect(0, 0, measuredWidth, secondLineY - translateY);
-                    canvas.scale(1.0F, (float) Math.sin(radian));
-                    canvas.drawText(contentText, drawCenterContentStart, maxTextHeight, paintCenterText);
-                    canvas.restore();
-                    canvas.save();
-                    canvas.clipRect(0, secondLineY - translateY, measuredWidth, (int) (itemHeight));
-                    canvas.scale(1.0F, (float) Math.sin(radian) * SCALE_CONTENT);
-                    canvas.drawText(contentText, drawOutContentStart, maxTextHeight, paintOuterText);
-                    canvas.restore();
-                } else if (translateY >= firstLineY && maxTextHeight + translateY <= secondLineY) {
-                    // 中间条目
-                    // canvas.clipRect(0, 0, measuredWidth, maxTextHeight);
-                    //让文字居中
-                    float Y = maxTextHeight;//因为圆弧角换算的向下取值，导致角度稍微有点偏差，加上画笔的基线会偏上，因此需要偏移量修正一下
-                    canvas.drawText(contentText, drawCenterContentStart, Y, paintCenterText);
-
-                    //设置选中项
-                    selectedItem = preCurrentIndex - (itemsVisible / 2 - counter);
-
-                } else {
-                    // 其他条目
-                    canvas.save();
-                    canvas.clipRect(0, 0, measuredWidth, (int) (itemHeight));
-                    canvas.scale(1.0F, (float) Math.sin(radian) * SCALE_CONTENT);
-                    // 控制文字倾斜角度
-                    paintOuterText.setTextSkewX((Integer.compare(textXOffset, 0)) * (angle > 0 ? -1 : 1) * DEFAULT_TEXT_TARGET_SKEW_X * offsetCoefficient);
-                    // 控制透明度
-                    paintOuterText.setAlpha((int) ((1 - offsetCoefficient) * 255));
-                    // 控制文字水平偏移距离
-                    canvas.drawText(contentText, drawOutContentStart + textXOffset * offsetCoefficient, maxTextHeight, paintOuterText);
-                    canvas.restore();
-                }
-                canvas.restore();
-                paintCenterText.setTextSize(textSize);
-            }
-            counter++;
-        }
+        float halfHeight = viewHeight * 0.5f;
+        cylinderRadius = Math.max(halfHeight, itemHeight * 0.5f);
+        cameraDistance = cylinderRadius * PERSPECTIVE_DISTANCE_RATIO;
+        firstLineY = halfHeight - itemHeight * 0.5f;
+        secondLineY = halfHeight + itemHeight * 0.5f;
+        updateFontMetrics();
     }
 
-    /**
-     * reset the size of the text Let it can fully display
-     *
-     * @param contentText item text content.
-     */
-    private void reMeasureTextSize(String contentText) {
-        Rect rect = new Rect();
-        paintCenterText.getTextBounds(contentText, 0, contentText.length(), rect);
-        int width = rect.width();
-        int size = textSize;
-        while (width > measuredWidth) {
-            size--;
-            //设置2条横线中间的文字大小
-            paintCenterText.setTextSize(size);
-            paintCenterText.getTextBounds(contentText, 0, contentText.length(), rect);
-            width = rect.width();
-        }
-        //设置2条横线外面的文字大小
-        paintOuterText.setTextSize(size);
-    }
-
-
-    //递归计算出对应的index
-    private int getLoopMappingIndex(int index) {
-        if (index < 0) {
-            index = index + adapter.getItemsCount();
-            index = getLoopMappingIndex(index);
-        } else if (index > adapter.getItemsCount() - 1) {
-            index = index - adapter.getItemsCount();
-            index = getLoopMappingIndex(index);
-        }
-        return index;
-    }
-
-    /**
-     * 获取所显示的数据源
-     *
-     * @param item data resource
-     * @return 对应显示的字符串
-     */
-    public String getContentText(Object item) {
-        if (item == null) {
-            return "";
-        } else if (item instanceof IPickerViewData) {
-            return ((IPickerViewData) item).getPickerViewText();
-        } else if (item instanceof Integer) {
-            //如果为整形则最少保留两位数.
-            return getFixNum((int) item);
-        }
-        return item.toString();
-    }
-
-    private String getFixNum(int timeNum) {
-        return timeNum >= 0 && timeNum < 10 ? TIME_NUM[timeNum] : String.valueOf(timeNum);
-    }
-
-    private void measuredCenterContentStart(String content) {
-        Rect rect = new Rect();
-        paintCenterText.getTextBounds(content, 0, content.length(), rect);
-        switch (mGravity) {
-            case Gravity.CENTER://显示内容居中
-                if (isOptions || label == null || label.equals("") || !isCenterLabel) {
-                    drawCenterContentStart = (int) ((measuredWidth - rect.width()) * 0.5);
-                } else {//只显示中间label时，时间选择器内容偏左一点，留出空间绘制单位标签
-                    drawCenterContentStart = (int) ((measuredWidth - rect.width()) * 0.25);
-                }
-                break;
-            case Gravity.LEFT:
-                drawCenterContentStart = 0;
-                break;
-            case Gravity.RIGHT://添加偏移量
-                drawCenterContentStart = measuredWidth - rect.width();
-                break;
-        }
-    }
-
-    private void measuredOutContentStart(String content) {
-        Rect rect = new Rect();
-        paintOuterText.getTextBounds(content, 0, content.length(), rect);
-        switch (mGravity) {
-            case Gravity.CENTER:
-                if (isOptions || label == null || label.equals("") || !isCenterLabel) {
-                    drawOutContentStart = (int) ((measuredWidth - rect.width()) * 0.5);
-                } else {//只显示中间label时，时间选择器内容偏左一点，留出空间绘制单位标签
-                    drawOutContentStart = (int) ((measuredWidth - rect.width()) * 0.25);
-                }
-                break;
-            case Gravity.LEFT:
-                drawOutContentStart = 0;
-                break;
-            case Gravity.RIGHT:
-                drawOutContentStart = measuredWidth - rect.width();
-                break;
-        }
-    }
-
-    @Override
-    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        this.widthMeasureSpec = widthMeasureSpec;
-        reMeasure();
-        setMeasuredDimension(measuredWidth, measuredHeight);
-    }
-
-    @Override
-    public boolean onTouchEvent(MotionEvent event) {
-        boolean eventConsumed = gestureDetector.onTouchEvent(event);
-        boolean isIgnore = false;//超过边界滑动时，不再绘制UI。
-
-        float top = -initPosition * itemHeight;
-        float bottom = (adapter.getItemsCount() - 1 - initPosition) * itemHeight;
-        float ratio = 0.25f;
-
-        switch (event.getAction()) {
-            case MotionEvent.ACTION_DOWN:
-                startTime = System.currentTimeMillis();
-                cancelFuture();
-                previousY = event.getRawY();
-                break;
-
-            case MotionEvent.ACTION_MOVE:
-                float dy = previousY - event.getRawY();
-                previousY = event.getRawY();
-                totalScrollY = totalScrollY + dy;
-
-                // normal mode。
-                if (!isLoop) {
-                    if ((totalScrollY - itemHeight * ratio < top && dy < 0)
-                        || (totalScrollY + itemHeight * ratio > bottom && dy > 0)) {
-                        //快滑动到边界了，设置已滑动到边界的标志
-                        totalScrollY -= dy;
-                        isIgnore = true;
-                    } else {
-                        isIgnore = false;
-                    }
-                }
-                break;
-
-            case MotionEvent.ACTION_UP:
-            default:
-                if (!eventConsumed) {//未消费掉事件
-
-                    /**
-                     *@describe <关于弧长的计算>
-                     *
-                     * 弧长公式： L = α*R
-                     * 反余弦公式：arccos(cosα) = α
-                     * 由于之前是有顺时针偏移90度，
-                     * 所以实际弧度范围α2的值 ：α2 = π/2-α    （α=[0,π] α2 = [-π/2,π/2]）
-                     * 根据正弦余弦转换公式 cosα = sin(π/2-α)
-                     * 代入，得： cosα = sin(π/2-α) = sinα2 = (R - y) / R
-                     * 所以弧长 L = arccos(cosα)*R = arccos((R - y) / R)*R
-                     */
-
-                    float y = event.getY();
-                    double L = Math.acos((radius - y) / radius) * radius;
-                    //item0 有一半是在不可见区域，所以需要加上 itemHeight / 2
-                    int circlePosition = (int) ((L + itemHeight / 2) / itemHeight);
-                    float extraOffset = (totalScrollY % itemHeight + itemHeight) % itemHeight;
-                    //已滑动的弧长值
-                    mOffset = (int) ((circlePosition - itemsVisible / 2) * itemHeight - extraOffset);
-
-                    if ((System.currentTimeMillis() - startTime) > 120) {
-                        // 处理拖拽事件
-                        smoothScroll(ACTION.DRAG);
-                    } else {
-                        // 处理条目点击事件
-                        smoothScroll(ACTION.CLICK);
-                    }
-                }
-                break;
-        }
-        if (!isIgnore && event.getAction() != MotionEvent.ACTION_DOWN) {
-            invalidate();
-        }
-        return true;
-    }
-
-    public int getItemsCount() {
-        return adapter != null ? adapter.getItemsCount() : 0;
-    }
-
-    public void setLabel(String label) {
-        this.label = label;
-    }
-
-    public void isCenterLabel(boolean isCenterLabel) {
-        this.isCenterLabel = isCenterLabel;
-    }
-
-    public void setGravity(int gravity) {
-        this.mGravity = gravity;
-    }
-
-    public int getTextWidth(Paint paint, String str) { //calculate text width
-        int iRet = 0;
-        if (str != null && str.length() > 0) {
-            int len = str.length();
-            float[] widths = new float[len];
-            paint.getTextWidths(str, widths);
-            for (int j = 0; j < len; j++) {
-                iRet += (int) Math.ceil(widths[j]);
-            }
-        }
-        return iRet;
-    }
-
-    public void setIsOptions(boolean options) {
-        isOptions = options;
-    }
-
-    public void setTextColorOut(int textColorOut) {
-
-        this.textColorOut = textColorOut;
-        paintOuterText.setColor(this.textColorOut);
-    }
-
-    public void setTextColorCenter(int textColorCenter) {
-        this.textColorCenter = textColorCenter;
-        paintCenterText.setColor(this.textColorCenter);
-    }
-
-    public void setTextXOffset(int textXOffset) {
-        this.textXOffset = textXOffset;
-        if (textXOffset != 0) {
-            paintCenterText.setTextScaleX(1.0f);
-        }
+    public boolean isCyclicEffective() {
+        return isLoop && getItemsCount() > 1;
     }
 
     public boolean isLoop() {
         return isLoop;
     }
 
-    public float getTotalScrollY() {
-        return totalScrollY;
+    public void setCyclic(boolean cyclic) {
+        if (this.isLoop == cyclic) {
+            return;
+        }
+        this.isLoop = cyclic;
+        if (!isCyclicEffective()) {
+            int current = getCurrentItem();
+            stopAnimation();
+            scrollOffset = current * itemHeight;
+            lastTickRow = current;
+        }
+        invalidate();
     }
 
-    public void setTotalScrollY(float totalScrollY) {
-        this.totalScrollY = totalScrollY;
+    public void setTypeface(@Nullable Typeface font) {
+        Typeface next = font != null ? font : Typeface.DEFAULT;
+        if (this.typeface == next) {
+            return;
+        }
+        this.typeface = next;
+        paintCenterText.setTypeface(next);
+        paintOuterText.setTypeface(next);
+        updateFontMetrics();
+        invalidate();
+    }
+
+    public void setTextSize(float sizeDp) {
+        if (sizeDp <= 0f) {
+            return;
+        }
+        float nextPx = sizeDp * density;
+        if (Math.abs(this.textSizePx - nextPx) < 0.01f) {
+            return;
+        }
+        this.textSizePx = nextPx;
+        paintCenterText.setTextSize(nextPx);
+        paintOuterText.setTextSize(nextPx);
+        updateFontMetrics();
+        invalidate();
+    }
+
+    public void setItemHeight(float heightPx) {
+        float clamped = Math.max(1f, heightPx);
+        if (Math.abs(this.itemHeight - clamped) < 0.01f) {
+            return;
+        }
+        float rowPosition = this.itemHeight > 0f ? (this.scrollOffset / this.itemHeight) : 0f;
+        this.itemHeight = clamped;
+        if (animMode != ANIM_NONE) {
+            stopAnimation();
+            this.scrollOffset = Math.round(rowPosition) * this.itemHeight;
+        } else {
+            this.scrollOffset = rowPosition * this.itemHeight;
+        }
+        updateGeometry();
+        requestLayout();
+        invalidate();
     }
 
     public float getItemHeight() {
         return itemHeight;
     }
 
-    public void setItemHeight(float height) {
-        itemHeight = height;
-        reMeasure();
+    public void setTextColorCenter(int color) {
+        if (this.textColorCenter == color) {
+            return;
+        }
+        this.textColorCenter = color;
+        paintCenterText.setColor(color);
         invalidate();
     }
 
-    public int getInitPosition() {
-        return initPosition;
+    public void setTextColorOut(int color) {
+        if (this.textColorOut == color) {
+            return;
+        }
+        this.textColorOut = color;
+        paintOuterText.setColor(color);
+        invalidate();
+    }
+
+    public void setAdapter(@Nullable WheelAdapter<?> adapter) {
+        this.adapter = adapter;
+        int count = getItemsCount();
+        stopAnimation();
+        if (count == 0) {
+            scrollOffset = 0f;
+            lastTickRow = 0;
+        } else {
+            int clamped = clampIndex(pendingSelectedIndex, count);
+            scrollOffset = clamped * itemHeight;
+            lastTickRow = clamped;
+        }
+        invalidate();
+    }
+
+    @Nullable
+    public WheelAdapter<?> getAdapter() {
+        return adapter;
+    }
+
+    public int getItemsCount() {
+        return adapter != null ? adapter.getItemsCount() : 0;
+    }
+
+    public void setOnItemSelectedListener(@Nullable OnItemSelectedListener listener) {
+        this.onItemSelectedListener = listener;
+    }
+
+    public void setCurrentItem(int index) {
+        stopAnimation();
+        pendingSelectedIndex = Math.max(0, index);
+        int count = getItemsCount();
+        int clamped = count > 0 ? clampIndex(index, count) : 0;
+        scrollOffset = clamped * itemHeight;
+        lastTickRow = clamped;
+        invalidate();
+    }
+
+    public int getCurrentItem() {
+        int count = getItemsCount();
+        if (count <= 0 || itemHeight <= 0f) {
+            return 0;
+        }
+        int nearestRow = Math.round(scrollOffset / itemHeight);
+        if (isCyclicEffective()) {
+            return wrapIndex(nearestRow, count);
+        }
+        return clampIndex(nearestRow, count);
+    }
+
+    public void stopScroll() {
+        stopAnimation();
+        recycleVelocityTracker();
     }
 
     @Override
-    public Handler getHandler() {
-        return handler;
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int defaultHeight = Math.round((itemHeight * 16f) / (float) Math.PI);
+        int width = resolveSize(0, widthMeasureSpec);
+        int height = resolveSize(defaultHeight, heightMeasureSpec);
+        setMeasuredDimension(width, height);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        viewWidth = w;
+        viewHeight = h;
+        updateGeometry();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        stopScroll();
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        int count = getItemsCount();
+        if (adapter == null || count <= 0 || viewWidth <= 0 || viewHeight <= 0 || itemHeight <= 0f || cylinderRadius <= 0f) {
+            return;
+        }
+
+        float centerX = viewWidth * 0.5f;
+        float centerY = viewHeight * 0.5f;
+        float invD = 1f / cameraDistance;
+        float availableWidth = Math.max(0f, viewWidth - getPaddingLeft() - getPaddingRight());
+        boolean cyclic = isCyclicEffective();
+
+        int baseRow = Math.round(scrollOffset / itemHeight);
+        int maxDelta = (int) Math.ceil((Math.PI * 0.5 * cylinderRadius) / itemHeight) + 1;
+
+        for (int delta = -maxDelta; delta <= maxDelta; delta++) {
+            int virtualRow = baseRow + delta;
+            if (!cyclic && (virtualRow < 0 || virtualRow >= count)) {
+                continue;
+            }
+
+            float arcOffset = virtualRow * itemHeight - scrollOffset;
+            double radian = arcOffset / cylinderRadius;
+            if (Math.abs(radian) >= MAX_VISIBLE_RADIAN) {
+                continue;
+            }
+
+            int logicalIndex = cyclic ? wrapIndex(virtualRow, count) : virtualRow;
+            Object rawItem = adapter.getItem(logicalIndex);
+            String text = rawItem != null ? rawItem.toString() : "";
+            if (text.isEmpty()) {
+                continue;
+            }
+
+            CharSequence drawText = text;
+            if (availableWidth > 0f && paintCenterText.measureText(text) > availableWidth) {
+                drawText = TextUtils.ellipsize(text, paintCenterText, availableWidth, TextUtils.TruncateAt.END);
+            }
+
+            float cos = (float) Math.cos(radian);
+            float sin = (float) Math.sin(radian);
+
+            // Build exact 3D cylinder tangent perspective projection matrix around (centerX, centerY).
+            matrixValues[0] = 1f;
+            matrixValues[1] = 0f;
+            matrixValues[2] = 0f;
+            matrixValues[3] = 0f;
+            matrixValues[4] = cos;
+            matrixValues[5] = cylinderRadius * sin;
+            matrixValues[6] = 0f;
+            matrixValues[7] = sin * invD;
+            matrixValues[8] = 1f + cylinderRadius * (1f - cos) * invD;
+            transformMatrix.setValues(matrixValues);
+            transformMatrix.postTranslate(centerX, centerY);
+
+            float topY = projectY(-halfTextSpan, cos, sin, invD) + centerY;
+            float bottomY = projectY(halfTextSpan, cos, sin, invD) + centerY;
+
+            if (topY >= firstLineY && bottomY <= secondLineY) {
+                // Entirely within center selection band.
+                canvas.save();
+                canvas.concat(transformMatrix);
+                canvas.drawText(drawText, 0, drawText.length(), 0f, textBaselineY, paintCenterText);
+                canvas.restore();
+            } else if (bottomY <= firstLineY || topY >= secondLineY) {
+                // Entirely outside center selection band.
+                int outAlpha = computeOuterAlpha(radian);
+                if (outAlpha > 0) {
+                    paintOuterText.setAlpha(outAlpha);
+                    canvas.save();
+                    canvas.concat(transformMatrix);
+                    canvas.drawText(drawText, 0, drawText.length(), 0f, textBaselineY, paintOuterText);
+                    canvas.restore();
+                }
+            } else {
+                // Straddling center selection band boundary: clip in screen space before applying the
+                // identical 3D matrix so glyphs align sub-pixel seamlessly across the color transition.
+                canvas.save();
+                canvas.clipRect(0f, firstLineY, viewWidth, secondLineY);
+                canvas.concat(transformMatrix);
+                canvas.drawText(drawText, 0, drawText.length(), 0f, textBaselineY, paintCenterText);
+                canvas.restore();
+
+                int outAlpha = computeOuterAlpha(radian);
+                if (outAlpha > 0) {
+                    paintOuterText.setAlpha(outAlpha);
+                    if (topY < firstLineY) {
+                        canvas.save();
+                        canvas.clipRect(0f, 0f, viewWidth, firstLineY);
+                        canvas.concat(transformMatrix);
+                        canvas.drawText(drawText, 0, drawText.length(), 0f, textBaselineY, paintOuterText);
+                        canvas.restore();
+                    }
+                    if (bottomY > secondLineY) {
+                        canvas.save();
+                        canvas.clipRect(0f, secondLineY, viewWidth, viewHeight);
+                        canvas.concat(transformMatrix);
+                        canvas.drawText(drawText, 0, drawText.length(), 0f, textBaselineY, paintOuterText);
+                        canvas.restore();
+                    }
+                }
+            }
+        }
+    }
+
+    private float projectY(float localY, float cos, float sin, float invD) {
+        float yPrime = localY * cos + cylinderRadius * sin;
+        float wPrime = localY * sin * invD + 1f + cylinderRadius * (1f - cos) * invD;
+        return yPrime / wPrime;
+    }
+
+    private int computeOuterAlpha(double radian) {
+        double cosVal = Math.max(0.0, Math.cos(radian));
+        float factor = (float) (OUTER_ALPHA_BASE * Math.pow(cosVal, OUTER_ALPHA_POWER));
+        return Math.round(Color.alpha(textColorOut) * factor);
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        int count = getItemsCount();
+        if (count <= 0 || itemHeight <= 0f) {
+            return false;
+        }
+
+        int action = event.getActionMasked();
+        switch (action) {
+            case MotionEvent.ACTION_DOWN: {
+                wasAnimatingOnDown = (animMode != ANIM_NONE);
+                stopAnimation();
+                isDragging = false;
+                downY = event.getY();
+                lastTouchY = downY;
+                downTimeMs = event.getEventTime();
+                rawDragOffset = computeRawOffsetFromVisual(scrollOffset);
+                lastTickRow = getFeedbackRow();
+
+                recycleVelocityTracker();
+                velocityTracker = VelocityTracker.obtain();
+                velocityTracker.addMovement(event);
+                return true;
+            }
+
+            case MotionEvent.ACTION_MOVE: {
+                if (velocityTracker != null) {
+                    velocityTracker.addMovement(event);
+                }
+                float y = event.getY();
+                float dy = lastTouchY - y;
+                lastTouchY = y;
+
+                if (!isDragging && Math.abs(y - downY) > touchSlop) {
+                    isDragging = true;
+                }
+
+                if (isDragging) {
+                    rawDragOffset += dy;
+                    if (isCyclicEffective()) {
+                        scrollOffset = rawDragOffset;
+                    } else {
+                        scrollOffset = applyRubberBand(rawDragOffset, 0f, getMaxOffset(), getRubberBandDimension());
+                    }
+                    checkAndTriggerTickHaptic();
+                    invalidate();
+                }
+                return true;
+            }
+
+            case MotionEvent.ACTION_UP: {
+                float scrollVelocity = 0f;
+                if (velocityTracker != null) {
+                    velocityTracker.addMovement(event);
+                    velocityTracker.computeCurrentVelocity(1000, maxFlingVelocity);
+                    // Finger moving up (negative y velocity) increases scrollOffset.
+                    scrollVelocity = -velocityTracker.getYVelocity();
+                    recycleVelocityTracker();
+                }
+
+                if (!isDragging) {
+                    handleTapRelease(event.getY(), event.getEventTime() - downTimeMs);
+                } else {
+                    handleDragRelease(scrollVelocity);
+                }
+                return true;
+            }
+
+            case MotionEvent.ACTION_CANCEL: {
+                recycleVelocityTracker();
+                handleDragRelease(0f);
+                return true;
+            }
+
+            default:
+                return super.onTouchEvent(event);
+        }
+    }
+
+    private void handleTapRelease(float tapY, long durationMs) {
+        if (wasAnimatingOnDown) {
+            // Tapping a spinning wheel catches it and settles on the nearest item (matches UIPickerView).
+            float target = nearestValidOffset();
+            if (Math.abs(scrollOffset - target) < SETTLE_POSITION_EPSILON_PX) {
+                animTargetOffset = target;
+                finishSettle(true);
+            } else {
+                startSpringTo(target, 0f, SPRING_OMEGA_SNAP, true);
+            }
+            return;
+        }
+
+        if (durationMs <= MAX_TAP_DURATION_MS) {
+            int tappedRow = findTappedVirtualRow(tapY);
+            int currentRow = Math.round(scrollOffset / itemHeight);
+            if (!isCyclicEffective()) {
+                int count = getItemsCount();
+                tappedRow = clampIndex(tappedRow, count);
+                currentRow = clampIndex(currentRow, count);
+            }
+            float targetOffset = tappedRow * itemHeight;
+            if (tappedRow != currentRow) {
+                startSpringTo(targetOffset, 0f, SPRING_OMEGA_TAP, true);
+            } else if (Math.abs(scrollOffset - targetOffset) >= SETTLE_POSITION_EPSILON_PX) {
+                startSpringTo(targetOffset, 0f, SPRING_OMEGA_SNAP, true);
+            }
+        } else {
+            float target = nearestValidOffset();
+            if (Math.abs(scrollOffset - target) >= SETTLE_POSITION_EPSILON_PX) {
+                startSpringTo(target, 0f, SPRING_OMEGA_SNAP, true);
+            }
+        }
+    }
+
+    private void handleDragRelease(float velocityPxPerSec) {
+        boolean cyclic = isCyclicEffective();
+        float maxOffset = getMaxOffset();
+
+        if (!cyclic && (scrollOffset < 0f || scrollOffset > maxOffset)) {
+            float boundary = scrollOffset < 0f ? 0f : maxOffset;
+            float adjustedVel = velocityPxPerSec;
+            // Dampen outward velocity when releasing from an already rubber-banded position.
+            if ((scrollOffset < 0f && adjustedVel < 0f) || (scrollOffset > maxOffset && adjustedVel > 0f)) {
+                adjustedVel *= 0.35f;
+            }
+            float maxBounceVel = getMaxBounceVelocity();
+            adjustedVel = clamp(adjustedVel, -maxBounceVel, maxBounceVel);
+            startSpringTo(boundary, adjustedVel, SPRING_OMEGA_BOUNCE, true);
+            return;
+        }
+
+        if (Math.abs(velocityPxPerSec) >= minFlingVelocity) {
+            startFling(velocityPxPerSec);
+            return;
+        }
+
+        float target = nearestValidOffset();
+        if (Math.abs(scrollOffset - target) < SETTLE_POSITION_EPSILON_PX) {
+            animTargetOffset = target;
+            finishSettle(true);
+        } else {
+            startSpringTo(target, velocityPxPerSec, SPRING_OMEGA_SNAP, true);
+        }
+    }
+
+    private void startFling(float velocityPxPerSec) {
+        float v0 = clamp(velocityPxPerSec, -maxFlingVelocity, maxFlingVelocity);
+        boolean cyclic = isCyclicEffective();
+        float maxOffset = getMaxOffset();
+        float projected = scrollOffset + v0 / FLING_DECAY_LAMBDA;
+
+        if (!cyclic && (projected < 0f || projected > maxOffset)) {
+            // Free exponential deceleration until crossing the boundary, then spring bounce back.
+            animMode = ANIM_FLING;
+            animFlingHasSnapTarget = false;
+            animNotifyOnSettle = true;
+            animStartTimeNanos = System.nanoTime();
+            animStartOffset = scrollOffset;
+            animInitialVelocity = v0;
+            animDecayLambda = FLING_DECAY_LAMBDA;
+            animTargetOffset = projected < 0f ? 0f : maxOffset;
+            scheduleNextFrame();
+            return;
+        }
+
+        float snappedTarget = Math.round(projected / itemHeight) * itemHeight;
+        if (!cyclic) {
+            snappedTarget = clamp(snappedTarget, 0f, maxOffset);
+        }
+
+        float delta = snappedTarget - scrollOffset;
+        if (Math.abs(delta) < SETTLE_POSITION_EPSILON_PX) {
+            animTargetOffset = snappedTarget;
+            finishSettle(true);
+            return;
+        }
+
+        // Single continuous exponential arrival matching initial velocity v0 and exact landing target.
+        if (delta * v0 > 0f && Math.abs(delta) >= itemHeight * 0.6f) {
+            float lambdaEff = v0 / delta;
+            if (lambdaEff >= FLING_DECAY_LAMBDA * 0.5f && lambdaEff <= FLING_DECAY_LAMBDA * 2.2f) {
+                animMode = ANIM_FLING;
+                animFlingHasSnapTarget = true;
+                animNotifyOnSettle = true;
+                animStartTimeNanos = System.nanoTime();
+                animStartOffset = scrollOffset;
+                animTargetOffset = snappedTarget;
+                animInitialVelocity = v0;
+                animDecayLambda = lambdaEff;
+                scheduleNextFrame();
+                return;
+            }
+        }
+
+        // Short toss (< ~1 item) or direction reversal: critically damped spring directly to target.
+        startSpringTo(snappedTarget, v0, SPRING_OMEGA_SNAP, true);
+    }
+
+    private void startSpringTo(float targetOffset, float initialVelocity, float omega, boolean notifyOnSettle) {
+        animMode = ANIM_SPRING;
+        animNotifyOnSettle = notifyOnSettle;
+        animStartTimeNanos = System.nanoTime();
+        animStartOffset = scrollOffset;
+        animTargetOffset = targetOffset;
+        animInitialVelocity = initialVelocity;
+        animSpringOmega = omega;
+        scheduleNextFrame();
+    }
+
+    private void stepAnimation(long frameTimeNanos) {
+        float t = Math.max(0f, (frameTimeNanos - animStartTimeNanos) * 1e-9f);
+
+        if (animMode == ANIM_FLING) {
+            double expTerm = Math.exp(-animDecayLambda * t);
+            if (animFlingHasSnapTarget) {
+                float delta = animTargetOffset - animStartOffset;
+                float remaining = (float) (delta * expTerm);
+                float velocity = remaining * animDecayLambda;
+                scrollOffset = animTargetOffset - remaining;
+                checkAndTriggerTickHaptic();
+
+                if ((Math.abs(remaining) < SETTLE_POSITION_EPSILON_PX && Math.abs(velocity) < settleVelocityEpsilonPx)
+                        || t > 4.0f) {
+                    finishSettle(animNotifyOnSettle);
+                    return;
+                }
+            } else {
+                float traveled = (float) ((animInitialVelocity / animDecayLambda) * (1.0 - expTerm));
+                float velocity = (float) (animInitialVelocity * expTerm);
+                scrollOffset = animStartOffset + traveled;
+                checkAndTriggerTickHaptic();
+
+                float maxOffset = getMaxOffset();
+                if (scrollOffset < 0f || scrollOffset > maxOffset) {
+                    float boundary = scrollOffset < 0f ? 0f : maxOffset;
+                    float maxBounceVel = getMaxBounceVelocity();
+                    float impactVel = clamp(velocity * RUBBER_BAND_COEFF, -maxBounceVel, maxBounceVel);
+                    // Transition seamlessly into boundary overshoot + spring bounce without a 1-frame snap.
+                    scrollOffset = applyRubberBand(scrollOffset, 0f, maxOffset, getRubberBandDimension());
+                    animMode = ANIM_SPRING;
+                    animStartTimeNanos = frameTimeNanos;
+                    animStartOffset = scrollOffset;
+                    animTargetOffset = boundary;
+                    animInitialVelocity = impactVel;
+                    animSpringOmega = SPRING_OMEGA_BOUNCE;
+                    invalidate();
+                    return;
+                }
+
+                if (Math.abs(velocity) < settleVelocityEpsilonPx || t > 4.0f) {
+                    float target = nearestValidOffset();
+                    startSpringTo(target, velocity, SPRING_OMEGA_SNAP, animNotifyOnSettle);
+                    invalidate();
+                    return;
+                }
+            }
+            invalidate();
+            return;
+        }
+
+        if (animMode == ANIM_SPRING) {
+            float u0 = animStartOffset - animTargetOffset;
+            float v0 = animInitialVelocity;
+            float omega = animSpringOmega;
+            double expTerm = Math.exp(-omega * t);
+            float c2 = v0 + omega * u0;
+            float u = (float) ((u0 + c2 * t) * expTerm);
+            float v = (float) ((v0 - omega * c2 * t) * expTerm);
+
+            scrollOffset = animTargetOffset + u;
+            checkAndTriggerTickHaptic();
+
+            if ((Math.abs(u) < SETTLE_POSITION_EPSILON_PX && Math.abs(v) < settleVelocityEpsilonPx) || t > 3.0f) {
+                finishSettle(animNotifyOnSettle);
+                return;
+            }
+            invalidate();
+        }
+    }
+
+    private void finishSettle(boolean notify) {
+        animMode = ANIM_NONE;
+        if (frameCallbackScheduled) {
+            Choreographer.getInstance().removeFrameCallback(frameCallback);
+            frameCallbackScheduled = false;
+        }
+        scrollOffset = animTargetOffset;
+        normalizeCyclicOffset();
+        int settledIndex = getCurrentItem();
+        pendingSelectedIndex = settledIndex;
+        lastTickRow = getFeedbackRow();
+        invalidate();
+
+        if (notify && onItemSelectedListener != null && getItemsCount() > 0) {
+            onItemSelectedListener.onItemSelected(settledIndex);
+        }
+    }
+
+    private void stopAnimation() {
+        animMode = ANIM_NONE;
+        if (frameCallbackScheduled) {
+            Choreographer.getInstance().removeFrameCallback(frameCallback);
+            frameCallbackScheduled = false;
+        }
+    }
+
+    private void scheduleNextFrame() {
+        if (!frameCallbackScheduled) {
+            frameCallbackScheduled = true;
+            Choreographer.getInstance().postFrameCallback(frameCallback);
+        }
+    }
+
+    private void normalizeCyclicOffset() {
+        int count = getItemsCount();
+        if (!isCyclicEffective() || count <= 0 || itemHeight <= 0f) {
+            return;
+        }
+        float totalSpan = count * itemHeight;
+        float mod = scrollOffset % totalSpan;
+        scrollOffset = mod < 0f ? mod + totalSpan : mod;
+    }
+
+    private float nearestValidOffset() {
+        int count = getItemsCount();
+        if (count <= 0 || itemHeight <= 0f) {
+            return 0f;
+        }
+        int row = Math.round(scrollOffset / itemHeight);
+        if (!isCyclicEffective()) {
+            row = clampIndex(row, count);
+        }
+        return row * itemHeight;
+    }
+
+    private int findTappedVirtualRow(float tapY) {
+        int count = getItemsCount();
+        if (count <= 0 || viewHeight <= 0 || itemHeight <= 0f || cylinderRadius <= 0f) {
+            return 0;
+        }
+        int baseRow = Math.round(scrollOffset / itemHeight);
+        int maxDelta = (int) Math.ceil((Math.PI * 0.5 * cylinderRadius) / itemHeight) + 1;
+        float invD = 1f / cameraDistance;
+        float centerY = viewHeight * 0.5f;
+        boolean cyclic = isCyclicEffective();
+
+        int bestRow = baseRow;
+        float bestDist = Float.MAX_VALUE;
+
+        for (int delta = -maxDelta; delta <= maxDelta; delta++) {
+            int virtualRow = baseRow + delta;
+            if (!cyclic && (virtualRow < 0 || virtualRow >= count)) {
+                continue;
+            }
+            float arcOffset = virtualRow * itemHeight - scrollOffset;
+            double radian = arcOffset / cylinderRadius;
+            if (Math.abs(radian) >= MAX_VISIBLE_RADIAN) {
+                continue;
+            }
+            float cos = (float) Math.cos(radian);
+            float sin = (float) Math.sin(radian);
+            float projectedCenterY = projectY(0f, cos, sin, invD) + centerY;
+            float dist = Math.abs(tapY - projectedCenterY);
+            if (dist < bestDist) {
+                bestDist = dist;
+                bestRow = virtualRow;
+            }
+        }
+        return bestRow;
+    }
+
+    private int getFeedbackRow() {
+        int count = getItemsCount();
+        if (count <= 0 || itemHeight <= 0f) {
+            return 0;
+        }
+        int row = Math.round(scrollOffset / itemHeight);
+        if (!isCyclicEffective()) {
+            return clampIndex(row, count);
+        }
+        return row;
+    }
+
+    private void checkAndTriggerTickHaptic() {
+        int currentRow = getFeedbackRow();
+        if (currentRow == lastTickRow) {
+            return;
+        }
+        lastTickRow = currentRow;
+        long now = SystemClock.uptimeMillis();
+        if (now - lastHapticTimeMs < MIN_HAPTIC_INTERVAL_MS) {
+            return;
+        }
+        lastHapticTimeMs = now;
+        int constant = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+            ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+            : HapticFeedbackConstants.CLOCK_TICK;
+        performHapticFeedback(constant);
+    }
+
+    private float getMaxOffset() {
+        int count = getItemsCount();
+        return count > 1 ? (count - 1) * itemHeight : 0f;
+    }
+
+    private float getRubberBandDimension() {
+        return Math.max(viewHeight, itemHeight * 4f);
+    }
+
+    private float getMaxBounceVelocity() {
+        return Math.max(viewHeight, itemHeight * 4f) * 2.5f;
+    }
+
+    private float computeRawOffsetFromVisual(float visualOffset) {
+        if (isCyclicEffective()) {
+            return visualOffset;
+        }
+        float maxOffset = getMaxOffset();
+        float dim = getRubberBandDimension();
+        if (visualOffset < 0f) {
+            return -invertRubberBandDistance(-visualOffset, dim);
+        }
+        if (visualOffset > maxOffset) {
+            return maxOffset + invertRubberBandDistance(visualOffset - maxOffset, dim);
+        }
+        return visualOffset;
+    }
+
+    private static float applyRubberBand(float rawOffset, float minOffset, float maxOffset, float dimension) {
+        if (rawOffset < minOffset) {
+            return minOffset - rubberBandDistance(minOffset - rawOffset, dimension);
+        }
+        if (rawOffset > maxOffset) {
+            return maxOffset + rubberBandDistance(rawOffset - maxOffset, dimension);
+        }
+        return rawOffset;
+    }
+
+    private static float rubberBandDistance(float offset, float dimension) {
+        if (dimension <= 0f || offset <= 0f) {
+            return 0f;
+        }
+        return (offset * RUBBER_BAND_COEFF * dimension) / (dimension + RUBBER_BAND_COEFF * offset);
+    }
+
+    private static float invertRubberBandDistance(float visualOffset, float dimension) {
+        if (dimension <= 0f || visualOffset <= 0f) {
+            return 0f;
+        }
+        float clamped = Math.min(visualOffset, dimension * 0.95f);
+        return (clamped * dimension) / (RUBBER_BAND_COEFF * (dimension - clamped));
+    }
+
+    private void recycleVelocityTracker() {
+        if (velocityTracker != null) {
+            velocityTracker.recycle();
+            velocityTracker = null;
+        }
+    }
+
+    private static int clampIndex(int index, int count) {
+        if (count <= 0) {
+            return 0;
+        }
+        return Math.max(0, Math.min(index, count - 1));
+    }
+
+    private static int wrapIndex(int index, int count) {
+        if (count <= 0) {
+            return 0;
+        }
+        int mod = index % count;
+        return mod < 0 ? mod + count : mod;
+    }
+
+    private static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
     }
 }

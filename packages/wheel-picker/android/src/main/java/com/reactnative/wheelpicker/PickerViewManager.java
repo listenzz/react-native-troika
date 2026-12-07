@@ -1,7 +1,5 @@
 package com.reactnative.wheelpicker;
 
-import android.os.Handler;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -45,10 +43,7 @@ public class PickerViewManager extends SimpleViewManager<PickerView> implements 
 	@Override
 	public void onDropViewInstance(@NonNull PickerView view) {
 		super.onDropViewInstance(view);
-		Handler handler = view.wheelView.getHandler();
-		if (handler != null) {
-			handler.removeCallbacksAndMessages(null);
-		}
+		view.wheelView.stopScroll();
 	}
 
 	@Override
@@ -64,13 +59,13 @@ public class PickerViewManager extends SimpleViewManager<PickerView> implements 
 	}
 
 	@Override
-	public void setItems(PickerView view, @androidx.annotation.Nullable ReadableArray items) {
+	public void setItems(PickerView view, @Nullable ReadableArray items) {
 		if (items == null) {
 			view.setItems(Collections.<String>emptyList());
 		} else {
-			List<String> list = new ArrayList<>();
+			List<String> list = new ArrayList<>(items.size());
 			for (int i = 0; i < items.size(); i++) {
-				list.add(items.getString(i));
+				list.add(items.isNull(i) ? "" : items.getString(i));
 			}
 			view.setItems(list);
 		}
@@ -93,16 +88,12 @@ public class PickerViewManager extends SimpleViewManager<PickerView> implements 
 
 	@Override
 	public void setTextColorCenter(PickerView view, @Nullable Integer color) {
-		if (color != null) {
-			view.setTextColorCenter(color);
-		}
+		view.setTextColorCenter(color);
 	}
 
 	@Override
 	public void setTextColorOut(PickerView view, @Nullable Integer color) {
-		if (color != null) {
-			view.setTextColorOut(color);
-		}
+		view.setTextColorOut(color);
 	}
 
 	@Override

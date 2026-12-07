@@ -16,4 +16,7 @@ typedef void(^RNWheelPickerItemSelected)(NSInteger index);
 
 @property (nonatomic, copy) RNWheelPickerItemSelected onItemSelected;
 
+- (void)beginUpdates;
+- (void)endUpdates;
+
 @end

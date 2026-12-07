@@ -3,7 +3,12 @@
 @interface RNWheelPicker() <UIPickerViewDataSource, UIPickerViewDelegate>
 @end
 
-@implementation RNWheelPicker
+@implementation RNWheelPicker {
+    BOOL _isUpdating;
+    BOOL _needsReload;
+    BOOL _needsSelect;
+    NSUInteger _selectionToken;
+}
 
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
@@ -20,45 +25,112 @@
 }
 
 - (void)layoutSubviews {
-	[super layoutSubviews];
-	NSArray<UIView *> *subviews = self.subviews;
-	for (NSUInteger i = 0; i < subviews.count; i++) {
-		if (i != 0) {
-			UIView *curtain = [subviews objectAtIndex:i];
-			curtain.hidden = YES;
-		}
-	}
+    [super layoutSubviews];
+    NSArray<UIView *> *subviews = self.subviews;
+    for (NSUInteger i = 0; i < subviews.count; i++) {
+        if (i != 0) {
+            UIView *curtain = [subviews objectAtIndex:i];
+            curtain.hidden = YES;
+        }
+    }
+}
+
+- (void)beginUpdates {
+    _isUpdating = YES;
+}
+
+- (void)endUpdates {
+    _isUpdating = NO;
+    BOOL shouldReload = _needsReload;
+    BOOL shouldSelect = _needsSelect;
+    _needsReload = NO;
+    _needsSelect = NO;
+
+    if (shouldReload) {
+        [self reloadAllComponents];
+        [self setNeedsLayout];
+    }
+    if (shouldReload || shouldSelect) {
+        [self selectSelectedIndexAnimated:NO];
+    }
+}
+
+- (void)scheduleReloadAndSelect {
+    if (_isUpdating) {
+        _needsReload = YES;
+        _needsSelect = YES;
+    } else {
+        [self reloadAllComponents];
+        [self selectSelectedIndexAnimated:NO];
+        [self setNeedsLayout];
+    }
+}
+
+- (void)scheduleSelect {
+    if (_isUpdating) {
+        _needsSelect = YES;
+    } else {
+        [self selectSelectedIndexAnimated:NO];
+    }
 }
 
 - (void)setItems:(NSArray<NSString *> *)items {
-    _items = [items copy];
-    [self reloadAllComponents];
-    [self selectSelectedIndexAnimated:NO];
-    [self setNeedsLayout];
+    NSArray<NSString *> *nextItems = items ? [items copy] : @[];
+    if ([_items isEqualToArray:nextItems]) {
+        return;
+    }
+    _items = nextItems;
+    [self scheduleReloadAndSelect];
 }
 
 - (void)setItemHeight:(CGFloat)itemHeight {
-    _itemHeight = itemHeight;
-    [self setNeedsLayout];
+    CGFloat clamped = MAX(1.0, itemHeight);
+    if (fabs(_itemHeight - clamped) < 0.01) {
+        return;
+    }
+    _itemHeight = clamped;
+    [self scheduleReloadAndSelect];
 }
 
 - (void)setFont:(UIFont *)font {
-    _font = font;
-    [self setNeedsLayout];
+    UIFont *nextFont = font ?: [UIFont systemFontOfSize:14];
+    if ([_font isEqual:nextFont]) {
+        return;
+    }
+    _font = nextFont;
+    [self scheduleReloadAndSelect];
+}
+
+- (void)setTextColorCenter:(UIColor *)textColorCenter {
+    UIColor *nextColor = textColorCenter ?: [UIColor blackColor];
+    if ([_textColorCenter isEqual:nextColor]) {
+        return;
+    }
+    _textColorCenter = nextColor;
+    [self scheduleReloadAndSelect];
+}
+
+- (void)setTextColorOut:(UIColor *)textColorOut {
+    UIColor *nextColor = textColorOut ?: [UIColor blackColor];
+    if ([_textColorOut isEqual:nextColor]) {
+        return;
+    }
+    _textColorOut = nextColor;
+    [self scheduleReloadAndSelect];
 }
 
 - (void)setSelectedIndex:(NSInteger)selectedIndex {
-    if (_selectedIndex != selectedIndex) {
-        _selectedIndex = selectedIndex;
-        [self selectSelectedIndexAnimated:NO];
+    NSInteger normalized = MAX(0, selectedIndex);
+    if (_selectedIndex != normalized) {
+        _selectedIndex = normalized;
+        [self scheduleSelect];
     }
 }
 
 - (void)setCyclic:(BOOL)cyclic {
     if (_cyclic != cyclic) {
         _cyclic = cyclic;
-        [self reloadAllComponents];
-        [self selectSelectedIndexAnimated:NO];
+        [self scheduleReloadAndSelect];
     }
 }
 
@@ -102,9 +174,15 @@
         return;
     }
 
-    NSInteger row = [self rowForSelectedIndex:_selectedIndex];
+    NSUInteger token = ++_selectionToken;
+    RNWheelPicker * __weak weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self selectRow:row inComponent:0 animated:animated];
+        RNWheelPicker *strongSelf = weakSelf;
+        if (!strongSelf || strongSelf->_selectionToken != token || strongSelf->_items.count == 0) {
+            return;
+        }
+        NSInteger row = [strongSelf rowForSelectedIndex:strongSelf->_selectedIndex];
+        [strongSelf selectRow:row inComponent:0 animated:animated];
     });
 }
 
@@ -124,10 +202,13 @@ numberOfRowsInComponent:(__unused NSInteger)component {
 - (NSString *)pickerView:(__unused UIPickerView *)pickerView
              titleForRow:(NSInteger)row
             forComponent:(__unused NSInteger)component {
+    if (_items.count == 0) {
+        return @"";
+    }
     return _items[[self logicalIndexForRow:row]];
 }
 
-- (CGFloat)pickerView:(__unused UIPickerView *)pickerView rowHeightForComponent:(NSInteger)__unused component {
+- (CGFloat)pickerView:(__unused UIPickerView *)pickerView rowHeightForComponent:(__unused NSInteger)component {
     return _itemHeight;
 }
 
@@ -150,9 +231,14 @@ numberOfRowsInComponent:(__unused NSInteger)component {
     label.textAlignment = _textAlign;
     label.text = [self pickerView:pickerView titleForRow:row forComponent:component];
 
+    RNWheelPicker * __weak weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        UILabel *label = (UILabel *)[pickerView viewForRow:row forComponent:component];
-        label.textColor = self->_textColorCenter;
+        RNWheelPicker *strongSelf = weakSelf;
+        if (!strongSelf) {
+            return;
+        }
+        UILabel *selectedLabel = (UILabel *)[pickerView viewForRow:row forComponent:component];
+        selectedLabel.textColor = strongSelf->_textColorCenter;
     });
 
     return label;
@@ -160,10 +246,23 @@ numberOfRowsInComponent:(__unused NSInteger)component {
 
 - (void)pickerView:(__unused UIPickerView *)pickerView
       didSelectRow:(NSInteger)row inComponent:(__unused NSInteger)component {
+    if (_items.count == 0) {
+        return;
+    }
     NSInteger selectedIndex = [self logicalIndexForRow:row];
     _selectedIndex = selectedIndex;
+
+    if ([self isCyclicEnabled]) {
+        NSInteger totalRows = [self numberOfRows];
+        NSInteger safeMargin = (NSInteger)_items.count * 10;
+        if (row < safeMargin || row > totalRows - safeMargin) {
+            NSInteger centeredRow = [self rowForSelectedIndex:selectedIndex];
+            [self selectRow:centeredRow inComponent:0 animated:NO];
+        }
+    }
+
     if (_onItemSelected && _items.count > (NSUInteger)selectedIndex) {
-		_onItemSelected(selectedIndex);
+        _onItemSelected(selectedIndex);
     }
 }
 

@@ -50,6 +50,8 @@ using namespace facebook::react;
 	const auto &oldViewProps = static_cast<const WheelPickerProps &>(*_props);
 	const auto &newViewProps = static_cast<const WheelPickerProps &>(*props);
 
+	[_wheelPicker beginUpdates];
+
 	// `selectedIndex`
 	if (newViewProps.selectedIndex != oldViewProps.selectedIndex) {
 		_wheelPicker.selectedIndex = newViewProps.selectedIndex;
@@ -60,15 +62,21 @@ using namespace facebook::react;
 		_wheelPicker.items = NSArrayFromVector(newViewProps.items);
 	}
 
-	// `fontSize`
-	if (newViewProps.fontSize != oldViewProps.fontSize) {
-		_wheelPicker.font = [RCTFont updateFont:_wheelPicker.font withSize:@(newViewProps.fontSize)];
-	}
-
-	// `fontFamily`
-	if (newViewProps.fontFamily != oldViewProps.fontFamily) {
+	// `fontSize` & `fontFamily`
+	if (newViewProps.fontSize != oldViewProps.fontSize || newViewProps.fontFamily != oldViewProps.fontFamily) {
 		NSString *fontFamily = RCTNSStringFromStringNilIfEmpty(newViewProps.fontFamily);
-		_wheelPicker.font = [RCTFont updateFont:_wheelPicker.font withFamily:fontFamily];
+		CGFloat fontSize = newViewProps.fontSize > 0 ? newViewProps.fontSize : 14;
+		if (fontFamily) {
+			_wheelPicker.font = [RCTFont updateFont:nil
+										 withFamily:fontFamily
+											   size:@(fontSize)
+											 weight:nil
+											  style:nil
+											variant:nil
+									scaleMultiplier:1.0];
+		} else {
+			_wheelPicker.font = [UIFont systemFontOfSize:fontSize];
+		}
 	}
 
 	// `itemHeight`
@@ -90,6 +98,8 @@ using namespace facebook::react;
 	if (newViewProps.cyclic != oldViewProps.cyclic) {
 		_wheelPicker.cyclic = newViewProps.cyclic;
 	}
+
+	[_wheelPicker endUpdates];
 
 	[super updateProps:props oldProps:oldProps];
 }

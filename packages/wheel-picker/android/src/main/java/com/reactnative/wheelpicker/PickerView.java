@@ -1,5 +1,6 @@
 package com.reactnative.wheelpicker;
 
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -21,19 +22,23 @@ import com.reactnative.wheelpicker.wheel.WheelView;
 import java.util.Collections;
 import java.util.List;
 
-public class PickerView extends FrameLayout implements WheelAdapter, OnItemSelectedListener {
+public class PickerView extends FrameLayout implements WheelAdapter<String>, OnItemSelectedListener {
+
+	private static final int DEFAULT_TEXT_COLOR = Color.BLACK;
 
 	final WheelView wheelView;
 	private final ReactContext reactContext;
+
+	List<String> items = Collections.emptyList();
+	int selectedIndex = 0;
 
 	public PickerView(@NonNull ReactContext context) {
 		super(context);
 		reactContext = context;
 		wheelView = new WheelView(context);
-		LayoutParams layoutParams = new LayoutParams(-1, -1);
+		LayoutParams layoutParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
 		layoutParams.gravity = Gravity.CENTER;
 		addView(wheelView, layoutParams);
-		wheelView.setTextXOffset(1);
 		wheelView.setAdapter(this);
 		wheelView.setOnItemSelectedListener(this);
 		wheelView.setCyclic(false);
@@ -64,23 +69,25 @@ public class PickerView extends FrameLayout implements WheelAdapter, OnItemSelec
 		}
 	}
 
-	List<String> items = Collections.emptyList();
-
 	public void setItems(List<String> items) {
+		if (this.items.equals(items)) {
+			return;
+		}
 		this.items = items;
 		wheelView.setAdapter(this);
-		if (items.size() > selectedIndex) {
-			wheelView.setCurrentItem(selectedIndex);
+		if (!items.isEmpty()) {
+			int clamped = Math.max(0, Math.min(selectedIndex, items.size() - 1));
+			wheelView.setCurrentItem(clamped);
 		}
 	}
 
-	int selectedIndex = 0;
-
 	public void setSelectedItem(int index) {
-		selectedIndex = index;
-		if (items.size() > index) {
-			wheelView.setCurrentItem(index);
+		int normalized = Math.max(0, index);
+		if (selectedIndex == normalized) {
+			return;
 		}
+		selectedIndex = normalized;
+		wheelView.setCurrentItem(normalized);
 	}
 
 	public void setCyclic(boolean cyclic) {
@@ -93,6 +100,7 @@ public class PickerView extends FrameLayout implements WheelAdapter, OnItemSelec
 
 	public void setFontFamily(@Nullable String fontFamily) {
 		if (fontFamily == null || fontFamily.isEmpty()) {
+			wheelView.setTypeface(Typeface.DEFAULT);
 			return;
 		}
 		// 自定义字体（如 assets/fonts/Figtree-*.ttf）须走 ReactFontManager，Typeface.create 找不到
@@ -106,12 +114,12 @@ public class PickerView extends FrameLayout implements WheelAdapter, OnItemSelec
 		wheelView.setItemHeight(height);
 	}
 
-	public void setTextColorOut(int textColorOut) {
-		wheelView.setTextColorOut(textColorOut);
+	public void setTextColorOut(@Nullable Integer textColorOut) {
+		wheelView.setTextColorOut(textColorOut != null ? textColorOut : DEFAULT_TEXT_COLOR);
 	}
 
-	public void setTextColorCenter(int textColorCenter) {
-		wheelView.setTextColorCenter(textColorCenter);
+	public void setTextColorCenter(@Nullable Integer textColorCenter) {
+		wheelView.setTextColorCenter(textColorCenter != null ? textColorCenter : DEFAULT_TEXT_COLOR);
 	}
 
 	@Override
@@ -120,18 +128,19 @@ public class PickerView extends FrameLayout implements WheelAdapter, OnItemSelec
 	}
 
 	@Override
-	public Object getItem(int index) {
+	public String getItem(int index) {
 		return items.get(index);
 	}
 
 	@Override
-	public int indexOf(Object o) {
+	public int indexOf(String o) {
 		return items.indexOf(o);
 	}
 
 	@Override
 	public void onItemSelected(int index) {
-		if (getItemsCount() > index) {
+		if (index >= 0 && index < getItemsCount()) {
+			selectedIndex = index;
 			sentEvent(new OnItemSelectedEvent(UIManagerHelper.getSurfaceId(reactContext), getId(), index));
 		}
 	}
