@@ -26,6 +26,7 @@ export type DemoIconName =
 	| 'blur'
 	| 'video'
 	| 'audio'
+	| 'camera'
 	| 'pager';
 
 interface DemoIconProps {
@@ -217,6 +218,15 @@ export function DemoIcon({
 					<Line x1="12" y1="4" x2="12" y2="20" {...common} />
 					<Line x1="16" y1="7.5" x2="16" y2="16.5" {...common} />
 					<Line x1="20" y1="10" x2="20" y2="14" {...common} />
+				</>
+			)}
+			{name === 'camera' && (
+				<>
+					<Path
+						d="M4 8.5A2 2 0 0 1 6 6.5h2.2l1.3-2h5l1.3 2H18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8z"
+						{...common}
+					/>
+					<Circle cx="12" cy="12.5" r="3" {...common} />
 				</>
 			)}
 			{name === 'pager' && (

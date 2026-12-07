@@ -47,6 +47,8 @@
 	<string>MyUiDemo 需要定位权限</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>MyUiDemo 需要定位权限</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>MyUiDemo 需要保存照片和视频到系统相册</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>MyUiDemo 需要相册权限</string>
 	<key>RCTNewArchEnabled</key>

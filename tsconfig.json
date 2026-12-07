@@ -17,6 +17,7 @@
 			"@sdcx/share": ["./packages/share/src"],
 			"@sdcx/keyboard-insets": ["./packages/keyboard-insets/src"],
 			"@sdcx/image-crop": ["./packages/image-crop/src"],
+			"@sdcx/media-picker": ["./packages/media-picker/src"],
 			"@sdcx/video": ["./packages/video/src"],
 			"@sdcx/wheel-picker": ["./packages/wheel-picker/src"]
 		},

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NavigationProps, withNavigationItem } from 'hybrid-navigation';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { pickMedia } from '@sdcx/media-picker';
 import FileSystem, { stripFileUri } from '@sdcx/file-system';
 import { cropImage, getImageInfo, type ImageInfo } from '@sdcx/image-crop';
 import {
@@ -124,24 +124,20 @@ function ImageCropDemo({ navigator }: NavigationProps) {
 	}, [loadSampleImage]);
 
 	const handlePickFromAlbum = useCallback(async () => {
-		const result = await launchImageLibrary({
-			selectionLimit: 1,
-			mediaType: 'photo',
-		});
-		if (result.didCancel) {
-			return;
-		}
-		if (result.errorMessage) {
-			toast.text(result.errorMessage);
-			return;
-		}
-		const asset = result.assets?.[0];
-		if (!asset?.uri) {
-			return;
-		}
-
-		setLoadingSource(true);
 		try {
+			const result = await pickMedia({
+				selectionLimit: 1,
+				mediaType: 'photo',
+			});
+			if (result.canceled) {
+				return;
+			}
+			const asset = result.assets[0];
+			if (!asset?.uri) {
+				return;
+			}
+
+			setLoadingSource(true);
 			const info = await getImageInfo(asset.uri);
 			setSource({
 				uri: asset.uri,
@@ -151,7 +147,7 @@ function ImageCropDemo({ navigator }: NavigationProps) {
 			});
 		} catch (err) {
 			const message = err instanceof Error ? err.message : String(err);
-			toast.text(`读取图片信息失败：${message}`);
+			toast.text(`选图失败：${message}`);
 		} finally {
 			setLoadingSource(false);
 		}

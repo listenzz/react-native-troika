@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NavigationProps, RESULT_OK, withNavigationItem } from 'hybrid-navigation';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { pickMedia } from '@sdcx/media-picker';
 import ImageCropView, {
 	type ImageCropViewInstance,
 	type ImageInfo,
@@ -76,22 +76,23 @@ function ImageCropPage({
 	}, [resetNonce]);
 
 	const handleSwitchPhoto = useCallback(async () => {
-		const result = await launchImageLibrary({
-			selectionLimit: 1,
-			mediaType: 'photo',
-		});
-		if (result.didCancel) {
-			return;
-		}
-		if (result.errorMessage) {
-			toast.text(result.errorMessage);
-			return;
-		}
-		const nextUri = result.assets?.[0]?.uri;
-		if (nextUri) {
-			setImageMeta(undefined);
-			setActiveObjectRect(undefined);
-			setActiveUri(nextUri);
+		try {
+			const result = await pickMedia({
+				selectionLimit: 1,
+				mediaType: 'photo',
+			});
+			if (result.canceled) {
+				return;
+			}
+			const nextUri = result.assets[0]?.uri;
+			if (nextUri) {
+				setImageMeta(undefined);
+				setActiveObjectRect(undefined);
+				setActiveUri(nextUri);
+			}
+		} catch (err) {
+			const message = err instanceof Error ? err.message : String(err);
+			toast.text(`选图失败：${message}`);
 		}
 	}, [toast]);
 

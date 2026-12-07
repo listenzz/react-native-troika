@@ -130,6 +130,12 @@ KeyboardInsetsView 是一个 React Native 原生 UI 组件，用于处理软键�
 
 进入 **Share**，可体验文本与链接分享、`.log` 改名暂存与 PDF 零拷贝分享、多文件混合分享、QuickLook / `ACTION_VIEW` 文档预览、带锚点的 `openWith` 外部打开以及错误码边界验证，源码见 [demo/share](./demo/share/ShareDemo.tsx)。
 
+### [MediaPicker (`@sdcx/media-picker`)](./packages/media-picker/README.md)
+
+基于 React Native 新架构（TurboModule）的零第三方原生依赖媒体选择、系统拍摄与相册回存模块：iOS 使用 `PHPickerViewController` + `UIImagePickerController` + `PHPhotoLibrary`（`ImageIO` 零 OOM 缩放/朝向校正与 `AVFoundation` 视频解析），Android 复用 RN 内置 Jetpack `PickVisualMedia` / `PickMultipleVisualMedia`（零 `READ_MEDIA_*` 存储权限）+ 独占 `MediaPickerFileProvider` 相机拍摄 + `MediaStore` 零权限回存，天然满足 Google Play 合规与 16KB 页对齐。
+
+进入 **MediaPicker**，可体验零读权限单选/有序多选与混选封面、系统拍照录像、大图限幅与 HEIC/EXIF 规范化、联动 `@sdcx/image-crop` 裁剪、`@sdcx/video` 播放与 `@sdcx/share` 分享、以及 `saveToLibrary` 回存相册与错误边界自检，源码见 [demo/media-picker](./demo/media-picker/MediaPickerDemo.tsx)。
+
 ### [WheelPicker](./packages/wheel-picker/README.md)
 
 一个非常简单的 WheelPicker

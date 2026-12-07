@@ -137,6 +137,14 @@ const sections: Array<DemoSection<Item>> = [
 				icon: 'share',
 			},
 			{
+				title: 'MediaPicker',
+				routeName: 'MediaPickerDemo',
+				subtitle: '免读权限相册选择、有序多选、系统拍摄与回存相册',
+				badge: '6',
+				count: 6,
+				icon: 'camera',
+			},
+			{
 				title: 'Image Crop',
 				routeName: 'ImageCropDemo',
 				subtitle: '圆形头像、自由矩形与图像主体识别裁剪',

@@ -1,0 +1,59 @@
+{
+	"name": "@sdcx/media-picker",
+	"description": "A zero-dependency React Native New Architecture (TurboModule) media picker, camera capture, and photo library saving module for iOS and Android.",
+	"version": "1.0.0",
+	"main": "./dist/index",
+	"module": "./dist/index",
+	"types": "./dist/index.d.ts",
+	"react-native": "src/index",
+	"source": "src/index",
+	"nativePackage": true,
+	"files": [
+		"src",
+		"dist",
+		"android",
+		"ios",
+		"react-native.config.js",
+		"RNMediaPicker.podspec",
+		"!android/build",
+		"!ios/build",
+		"!**/__tests__"
+	],
+	"repository": "https://github.com/listenzz/react-native-troika",
+	"homepage": "https://github.com/listenzz/react-native-troika/tree/master/packages/media-picker#readme",
+	"author": "sdcx",
+	"license": "MIT",
+	"keywords": [
+		"react-native",
+		"media-picker",
+		"image-picker",
+		"photo-picker",
+		"camera",
+		"camera-roll",
+		"turbomodule"
+	],
+	"scripts": {
+		"build": "rm -rf ./dist && tsc -p tsconfig.json",
+		"prepare": "npm run build",
+		"tsc": "tsc",
+		"lint": "eslint . --fix --ext .js,.jsx,.ts,.tsx"
+	},
+	"codegenConfig": {
+		"name": "mediapicker",
+		"type": "modules",
+		"jsSrcsDir": "src",
+		"android": {
+			"javaPackageName": "com.reactnative.mediapicker"
+		},
+		"ios": {
+			"modulesProvider": {
+				"RNMediaPicker": "RNMediaPickerModule"
+			}
+		}
+	},
+	"peerDependencies": {
+		"react": ">=18",
+		"react-native": ">=0.82"
+	},
+	"devDependencies": {}
+}
