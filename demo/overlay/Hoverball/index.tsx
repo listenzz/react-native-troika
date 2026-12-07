@@ -17,7 +17,7 @@ const menus = [
 function Hoverball() {
 	const [menuVisible, setMenuVisible] = useState(false);
 	const { insets } = useOverlayMetrics();
-	const left = useRef(12);
+	const left = useRef(8);
 	const top = useRef(insets.top + 80);
 
 	const anchor = {
@@ -102,9 +102,6 @@ const styles = StyleSheet.create({
 		backgroundColor: '#181A20',
 		justifyContent: 'center',
 		alignItems: 'center',
-		borderWidth: 1,
-		borderColor: 'rgba(255, 255, 255, 0.16)',
-		borderRadius: 29,
 	},
 	item: {
 		height: 64,
