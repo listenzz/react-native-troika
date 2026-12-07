@@ -89,6 +89,14 @@ const sections: Array<DemoSection<Item>> = [
 				icon: 'video',
 			},
 			{
+				title: 'Audio',
+				routeName: 'AudioDemo',
+				subtitle: '音轨播放、低延迟短音效、M4A/WAV 波形录音与锁屏播控',
+				badge: '4',
+				count: 4,
+				icon: 'audio',
+			},
+			{
 				title: 'PdfViewer',
 				routeName: 'PdfViewerDemo',
 				subtitle: '原生 PDFKit 与 Android 瓦片渲染、深缩放与旋转保位',

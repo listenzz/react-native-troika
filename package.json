@@ -53,6 +53,7 @@
 		"@react-native-community/hooks": "^3.0.0",
 		"@sdcx/activity-indicator": "*",
 		"@sdcx/archive": "*",
+		"@sdcx/audio": "*",
 		"@sdcx/bottom-sheet": "*",
 		"@sdcx/coordination": "*",
 		"@sdcx/file-system": "*",

@@ -1,0 +1,62 @@
+{
+	"name": "@sdcx/audio",
+	"description": "A zero-dependency React Native New Architecture (TurboModule) native audio module for playback, low-latency sound effects, M4A/WAV recording with metering, audio session/earpiece routing, and lock screen Now Playing controls.",
+	"version": "1.0.0",
+	"main": "./dist/index",
+	"module": "./dist/index",
+	"types": "./dist/index.d.ts",
+	"react-native": "src/index",
+	"source": "src/index",
+	"nativePackage": true,
+	"files": [
+		"src",
+		"dist",
+		"android",
+		"ios",
+		"react-native.config.js",
+		"RNAudio.podspec",
+		"LICENSE",
+		"README.md",
+		"!android/build",
+		"!ios/build",
+		"!**/__tests__"
+	],
+	"repository": "https://github.com/listenzz/react-native-troika",
+	"homepage": "https://github.com/listenzz/react-native-troika/tree/master/packages/audio#readme",
+	"author": "sdcx",
+	"license": "MIT",
+	"keywords": [
+		"react-native",
+		"audio",
+		"audio-player",
+		"audio-recorder",
+		"sound-effect",
+		"sound-pool",
+		"now-playing",
+		"turbomodule"
+	],
+	"scripts": {
+		"build": "rm -rf ./dist && tsc -p tsconfig.json",
+		"prepare": "npm run build",
+		"tsc": "tsc",
+		"lint": "eslint . --fix --ext .js,.jsx,.ts,.tsx"
+	},
+	"codegenConfig": {
+		"name": "audio",
+		"type": "modules",
+		"jsSrcsDir": "src",
+		"android": {
+			"javaPackageName": "com.reactnative.audio"
+		},
+		"ios": {
+			"modulesProvider": {
+				"RNAudio": "RNAudioModule"
+			}
+		}
+	},
+	"peerDependencies": {
+		"react": ">=18",
+		"react-native": ">=0.82"
+	},
+	"devDependencies": {}
+}

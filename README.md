@@ -96,6 +96,12 @@ KeyboardInsetsView 是一个 React Native 原生 UI 组件，用于处理软键�
 
 进入 **Video**，可体验内置 MP4/MOV 与在线流切换、Reanimated 跟手控制条与无缝全屏、引导页 `PagerView` 圆角静音循环、`@sdcx/file-system` 离线缓存协同播放以及异常片源容错恢复，源码见 [demo/video](./demo/video/VideoDemo.tsx)。
 
+### [Audio (`@sdcx/audio`)](./packages/audio/README.md)
+
+基于 React Native 新架构（TurboModule）的零第三方原生依赖跨端音频模块：iOS 仅链接系统 `AVFoundation` / `AudioToolbox` / `MediaPlayer` / `CoreMedia`，Android 仅使用系统 `MediaPlayer` / `SoundPool` / `MediaRecorder` / `AudioRecord` / 平台 `MediaSession` 与 `Notification.MediaStyle`（零 `.so` 增量，天然满足 16KB 页对齐，不引入 `media3`）。覆盖多实例音轨播放（本地/打包资产/HTTP/HLS、倍速保调与热切换）、同步触发低延迟短音效池（不打断背景音乐）、跨端 `M4A (AAC)` / `WAV (16-bit PCM)` 录音与实时分贝电平、微信式听筒路由切换及锁屏播控。
+
+进入 **Audio**，可体验音轨播放与 Now Playing 锁屏播控、M4A/WAV 实时波形录音与听筒回放、多音叠加短音效池，以及音频路由监测、双实例混播与错误码边界自检，源码见 [demo/audio](./demo/audio/AudioDemo.tsx)。
+
 ### [PdfViewer (`@sdcx/pdf-viewer`)](./packages/pdf-viewer/README.md)
 
 基于 React Native 新架构（Fabric）的零第三方原生依赖 PDF 阅读组件：iOS 使用系统 `PDFKit`，Android 使用系统 `PdfRenderer` 搭配自研单画布双层瓦片渲染引擎（天然满足 16KB 页对齐，零 `.so` 增量），支持双指焦点缩放、惯性拖拽、双击动画缩放、横竖屏旋转保持阅读位置与 `PagerView` 多实例手势仲裁。

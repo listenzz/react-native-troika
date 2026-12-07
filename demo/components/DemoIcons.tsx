@@ -24,6 +24,7 @@ export type DemoIconName =
 	| 'archive'
 	| 'share'
 	| 'video'
+	| 'audio'
 	| 'pager';
 
 interface DemoIconProps {
@@ -200,6 +201,15 @@ export function DemoIcon({
 				<>
 					<Rect x="3" y="5.5" width="18" height="13" rx="3" {...common} />
 					<Path d="M10 9.5l5 2.5-5 2.5v-5z" {...common} />
+				</>
+			)}
+			{name === 'audio' && (
+				<>
+					<Line x1="4" y1="10" x2="4" y2="14" {...common} />
+					<Line x1="8" y1="6.5" x2="8" y2="17.5" {...common} />
+					<Line x1="12" y1="4" x2="12" y2="20" {...common} />
+					<Line x1="16" y1="7.5" x2="16" y2="16.5" {...common} />
+					<Line x1="20" y1="10" x2="20" y2="14" {...common} />
 				</>
 			)}
 			{name === 'pager' && (

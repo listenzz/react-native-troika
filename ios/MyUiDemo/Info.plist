@@ -39,6 +39,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>MyUiDemo 需要相机权限</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>MyUiDemo 需要麦克风权限以演示语音录音、实时电平采集与视频拍摄</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>MyUiDemo 需要定位权限</string>
 	<key>NSLocationAlwaysUsageDescription</key>
@@ -49,6 +51,10 @@
 	<string>MyUiDemo 需要相册权限</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIApplicationSceneManifest</key>
