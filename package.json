@@ -54,6 +54,7 @@
 		"@sdcx/activity-indicator": "*",
 		"@sdcx/archive": "*",
 		"@sdcx/audio": "*",
+		"@sdcx/blur": "*",
 		"@sdcx/bottom-sheet": "*",
 		"@sdcx/coordination": "*",
 		"@sdcx/file-system": "*",

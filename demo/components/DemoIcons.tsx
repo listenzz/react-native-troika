@@ -23,6 +23,7 @@ export type DemoIconName =
 	| 'folder'
 	| 'archive'
 	| 'share'
+	| 'blur'
 	| 'video'
 	| 'audio'
 	| 'pager';
@@ -195,6 +196,12 @@ export function DemoIcon({
 					<Path d="M12 3.5v11" {...common} />
 					<Polyline points="8 7.5 12 3.5 16 7.5" {...common} />
 					<Path d="M5 13.5v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" {...common} />
+				</>
+			)}
+			{name === 'blur' && (
+				<>
+					<Circle cx="10" cy="10" r="5.5" {...common} />
+					<Circle cx="14.5" cy="14.5" r="5" {...common} strokeDasharray="2.2 2.2" />
 				</>
 			)}
 			{name === 'video' && (

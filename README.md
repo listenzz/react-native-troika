@@ -90,6 +90,12 @@ KeyboardInsetsView 是一个 React Native 原生 UI 组件，用于处理软键�
 
 进入 **Overlay → Overlay 协同与分层**，可验证多浮层 `zIndex` 排序、局部穿透、实时安全区与快速启停压测，源码见 [CoordinationScreen](./demo/overlay/CoordinationScreen.tsx)。
 
+### [Blur (`@sdcx/blur`)](./packages/blur/README.md)
+
+基于 React Native 新架构（Fabric + TurboModule）的零第三方原生依赖实时背景模糊与 iOS 26+ 液态玻璃组件：iOS 基于系统 `UIVisualEffectView` / `UIBlurEffect` / `UIGlassEffect` / `UIGlassContainerEffect`（支持 `UICornerConfiguration` 单侧圆角与 `pointerEvents="box-none"` 穿透），Android API 31+ 基于原生 `RenderNode` + `RenderEffect` GPU 管线（零 `.so` 增量、API 24–30 平滑半透明降级）。
+
+进入 **Blur**，可体验实时材质与强度画廊、iOS 26+ 液态玻璃与多胶囊融合动画，以及吸顶导航栏、毛玻璃 `BottomSheet` 与 `@sdcx/overlay` 浮层协同，源码见 [demo/blur](./demo/blur/Home.tsx)。
+
 ### [Video (`@sdcx/video`)](./packages/video/README.md)
 
 基于 React Native 新架构（Fabric）的原生视频播放组件：iOS 使用系统 `AVFoundation`（`AVPlayer` + `AVPlayerLayer`，零第三方 Pod），Android 使用官方 Jetpack AndroidX `Media3`（纯 Java 零 `.so`，天然满足 16KB 页对齐，复用 RN 内置 OkHttp3，默认 `TextureView` 兼容圆角/`PagerView`/动画），不依赖 Nitro 或 `expo-modules-core`，支持本地 `require()` 资产、离线 `file://`、在线 MP4 / HLS（`.m3u8` + 自定义 Headers）、精确 Seek 与不误伤背景音乐的音频焦点治理。

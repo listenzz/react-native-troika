@@ -75,6 +75,14 @@ const sections: Array<DemoSection<Item>> = [
 				count: 4,
 				icon: 'overlay',
 			},
+			{
+				title: 'Blur',
+				routeName: 'Blur',
+				subtitle: '实时毛玻璃、iOS 26 液态玻璃融合与弹层浮层协同',
+				badge: '3',
+				count: 3,
+				icon: 'blur',
+			},
 		],
 	},
 	{
