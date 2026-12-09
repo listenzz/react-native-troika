@@ -7,10 +7,13 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.util.Base64;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 
 import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.ReadableMap;
@@ -33,13 +36,12 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 
 import okhttp3.Headers;
@@ -215,6 +217,16 @@ final class FileSystemUtils {
 		if (!existsOrSymlink(sourceTemp)) {
 			throw new FileSystemException("ENOENT", "Source does not exist: " + sourceTemp.getAbsolutePath());
 		}
+		File parent = destination.getParentFile();
+		if (parent != null) {
+			if (!parent.exists()) {
+				throw new FileSystemException("ENOENT", "Parent directory does not exist: " + parent.getAbsolutePath());
+			}
+			if (!parent.isDirectory()) {
+				throw new FileSystemException("ENOTDIR", "Parent path is not a directory: " + parent.getAbsolutePath());
+			}
+		}
+
 		boolean srcIsDir = isRealDirectory(sourceTemp);
 		boolean dstExists = existsOrSymlink(destination);
 		boolean dstIsDir = dstExists && isRealDirectory(destination);
@@ -236,62 +248,158 @@ final class FileSystemUtils {
 			);
 		}
 
-		if (dstIsDir) {
-			deleteRecursively(destination);
+		if (!srcIsDir) {
+			// Fast path: same-mount atomic rename (no pre-delete of destination on API 24-25).
+			if (trySameMountRename(sourceTemp, destination, overwrite)) {
+				return;
+			}
+			// Cross-mount fallback: copy into sibling temp file + fsync + atomic replace, then delete source.
+			File sibling = siblingTempFile(destination, "move");
+			boolean replaced = false;
+			try {
+				copyFileStream(sourceTemp, sibling);
+				if (!trySameMountRename(sibling, destination, overwrite)) {
+					throw new FileSystemException(
+						"EIO",
+						"Failed to atomically replace destination: " + destination.getAbsolutePath()
+					);
+				}
+				replaced = true;
+			} catch (IOException e) {
+				throw new FileSystemException(
+					"EIO",
+					"Failed to move file to " + destination.getAbsolutePath() + ": " + e.getMessage(),
+					e
+				);
+			} finally {
+				if (!replaced) {
+					deleteQuietly(sibling);
+				}
+			}
+			deleteRecursively(sourceTemp);
+			return;
 		}
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			try {
-				Files.move(
-					sourceTemp.toPath(),
-					destination.toPath(),
-					StandardCopyOption.REPLACE_EXISTING,
-					StandardCopyOption.ATOMIC_MOVE
-				);
+		// Directory replacement: try zero-copy same-mount rename first; if cross-mount, stage the
+		// full copy into a sibling temp directory before touching the existing destination so a
+		// crash or ENOSPC mid-copy leaves the existing destination intact.
+		if (!dstIsDir) {
+			if (trySameMountRename(sourceTemp, destination, overwrite)) {
 				return;
-			} catch (IOException ignored) {
-				try {
-					Files.move(
-						sourceTemp.toPath(),
-						destination.toPath(),
-						StandardCopyOption.REPLACE_EXISTING
+			}
+		} else if (mayShareDevice(sourceTemp, destination)) {
+			File probeBackup = siblingTempFile(destination, "backup");
+			if (trySameMountRename(destination, probeBackup, true)) {
+				if (trySameMountRename(sourceTemp, destination, true)) {
+					deleteQuietly(probeBackup);
+					return;
+				}
+				// Cross-mount despite matching st_dev (e.g., bind mount): restore destination
+				// immediately before starting the slow recursive copy.
+				if (!trySameMountRename(probeBackup, destination, true)) {
+					throw new FileSystemException(
+						"EIO",
+						"Failed to restore destination directory after cross-mount rename attempt: "
+							+ destination.getAbsolutePath()
 					);
-					return;
-				} catch (IOException moveError) {
-					fallbackMove(sourceTemp, destination, srcIsDir, moveError);
-					return;
 				}
 			}
 		}
 
-		if (existsOrSymlink(destination) && !destination.delete()) {
-			throw new FileSystemException("EIO", "Failed to remove existing destination: " + destination.getAbsolutePath());
-		}
-		if (!sourceTemp.renameTo(destination)) {
-			fallbackMove(sourceTemp, destination, srcIsDir, null);
-		}
-	}
-
-	private static void fallbackMove(
-		@NonNull File source,
-		@NonNull File destination,
-		boolean srcIsDir,
-		@Nullable IOException priorError
-	) throws FileSystemException {
+		File siblingDir = siblingTempFile(destination, "movedir");
+		File backupDir = null;
+		boolean replaced = false;
 		try {
-			if (srcIsDir) {
-				copyDirectoryRecursive(source, destination);
-				deleteRecursively(source);
-			} else {
-				copyFileStream(source, destination);
-				deleteRecursively(source);
+			copyDirectoryRecursive(sourceTemp, siblingDir);
+			if (dstIsDir && existsOrSymlink(destination)) {
+				backupDir = siblingTempFile(destination, "backup");
+				if (!trySameMountRename(destination, backupDir, true)) {
+					backupDir = null;
+					deleteRecursively(destination);
+				}
 			}
+			if (!trySameMountRename(siblingDir, destination, overwrite)) {
+				throw new FileSystemException(
+					"EIO",
+					"Failed to move directory to " + destination.getAbsolutePath()
+				);
+			}
+			replaced = true;
 		} catch (IOException e) {
 			throw new FileSystemException(
 				"EIO",
-				"Failed to move path to " + destination.getAbsolutePath() + ": " + e.getMessage(),
-				priorError != null ? priorError : e
+				"Failed to move directory to " + destination.getAbsolutePath() + ": " + e.getMessage(),
+				e
 			);
+		} finally {
+			if (!replaced) {
+				deleteQuietly(siblingDir);
+				if (backupDir != null && !existsOrSymlink(destination)) {
+					try {
+						trySameMountRename(backupDir, destination, true);
+					} catch (FileSystemException ignored) {
+					}
+				}
+			}
+		}
+		deleteQuietly(backupDir);
+		deleteRecursively(sourceTemp);
+	}
+
+	private static boolean mayShareDevice(@NonNull File a, @NonNull File b) {
+		try {
+			return Os.stat(a.getPath()).st_dev == Os.stat(b.getPath()).st_dev;
+		} catch (ErrnoException ignored) {
+			return true;
+		}
+	}
+
+	private static boolean trySameMountRename(
+		@NonNull File source,
+		@NonNull File destination,
+		boolean overwrite
+	) throws FileSystemException {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+			return Api26.tryAtomicMove(source, destination, overwrite);
+		}
+		if (!overwrite && existsOrSymlink(destination)) {
+			throw new FileSystemException("EEXIST", "Destination already exists: " + destination.getAbsolutePath());
+		}
+		return source.renameTo(destination);
+	}
+
+	@RequiresApi(Build.VERSION_CODES.O)
+	private static final class Api26 {
+		static boolean tryAtomicMove(
+			@NonNull File source,
+			@NonNull File destination,
+			boolean overwrite
+		) throws FileSystemException {
+			try {
+				if (overwrite) {
+					Files.move(
+						source.toPath(),
+						destination.toPath(),
+						StandardCopyOption.REPLACE_EXISTING,
+						StandardCopyOption.ATOMIC_MOVE
+					);
+				} else {
+					Files.move(
+						source.toPath(),
+						destination.toPath(),
+						StandardCopyOption.ATOMIC_MOVE
+					);
+				}
+				return true;
+			} catch (FileAlreadyExistsException e) {
+				throw new FileSystemException(
+					"EEXIST",
+					"Destination already exists: " + destination.getAbsolutePath(),
+					e
+				);
+			} catch (IOException ignored) {
+				return false;
+			}
 		}
 	}
 
@@ -550,16 +658,6 @@ final class FileSystemUtils {
 	}
 
 	@NonNull
-	static String sha256String(@NonNull String input) {
-		try {
-			MessageDigest digest = MessageDigest.getInstance("SHA-256");
-			return toHex(digest.digest(input.getBytes(StandardCharsets.UTF_8)));
-		} catch (NoSuchAlgorithmException e) {
-			return Integer.toHexString(input.hashCode());
-		}
-	}
-
-	@NonNull
 	private static String toHex(@NonNull byte[] bytes) {
 		StringBuilder hex = new StringBuilder(bytes.length * 2);
 		for (byte b : bytes) {
@@ -634,7 +732,7 @@ final class FileSystemUtils {
 		}
 	}
 
-	// Shared HTTP & ReadableMap helpers for foreground and background transfer managers.
+	// Shared HTTP & ReadableMap helpers for transfer manager.
 
 	static boolean isTimeoutIOException(@NonNull IOException e) {
 		if (e instanceof SocketTimeoutException) {
@@ -665,15 +763,6 @@ final class FileSystemUtils {
 		WritableMap map = Arguments.createMap();
 		for (int i = 0; i < headers.size(); i++) {
 			map.putString(headers.name(i).toLowerCase(Locale.US), headers.value(i));
-		}
-		return map;
-	}
-
-	@NonNull
-	static Map<String, String> buildHeadersStringMap(@NonNull Headers headers) {
-		Map<String, String> map = new HashMap<>();
-		for (int i = 0; i < headers.size(); i++) {
-			map.put(headers.name(i).toLowerCase(Locale.US), headers.value(i));
 		}
 		return map;
 	}

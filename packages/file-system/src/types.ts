@@ -107,32 +107,6 @@ export interface ConcatFilesOptions {
 
 export type TransferDirection = 'download' | 'upload';
 
-export type BackgroundTransferState =
-	| 'pending'
-	| 'running'
-	| 'paused'
-	| 'completed'
-	| 'failed'
-	| 'cancelled';
-
-export type BackgroundTransferEventType =
-	| 'state'
-	| 'progress'
-	| 'complete'
-	| 'error'
-	| 'cancelled';
-
-export interface BackgroundTransferNotificationOptions {
-	/** Notification title shown on Android foreground service. */
-	title?: string;
-	/** Notification body text shown on Android foreground service. */
-	text?: string;
-	/** Notification channel ID on Android 8+. Default: 'sdcx_file_system_transfer'. */
-	channelId?: string;
-	/** Notification channel display name on Android 8+. Default: 'Background Transfers'. */
-	channelName?: string;
-}
-
 export interface TransferProgressEvent {
 	/** Unique transfer task identifier. */
 	taskId: string;
@@ -163,9 +137,9 @@ export interface DownloadFileOptions {
 	atomic?: boolean;
 	/** Create destination parent directories automatically. Default: true. */
 	createParentDirectories?: boolean;
-	/** Connect timeout in milliseconds (foreground mode only). Default: 15000. */
+	/** Connect timeout in milliseconds. Default: 15000. */
 	connectTimeoutMs?: number;
-	/** Read/inactivity timeout in milliseconds (foreground mode only). Default: 30000. */
+	/** Read/inactivity timeout in milliseconds. Default: 30000. */
 	readTimeoutMs?: number;
 	/** Total wall-clock timeout in milliseconds (0 disables total timeout). Default: 0. */
 	timeoutMs?: number;
@@ -176,26 +150,6 @@ export interface DownloadFileOptions {
 	 * Set to 0 to skip capturing error body. Default: 16384.
 	 */
 	maxErrorBodyBytes?: number;
-	/**
-	 * Execute transfer using the native background transfer engine so it continues
-	 * when the app is backgrounded or the screen locks.
-	 * Ephemeral one-shot tasks are isolated from `getBackgroundTasks()` and `addBackgroundTransferListener()`.
-	 * For persistent recovery across app restarts and pause/resume, use `startBackgroundDownload`.
-	 * Default: false.
-	 */
-	background?: boolean;
-	/**
-	 * Allow transfer over cellular / metered networks (used when `background: true`).
-	 * Default: true.
-	 */
-	allowsCellular?: boolean;
-	/**
-	 * iOS only: allow the system to defer transfer for optimal power/network conditions
-	 * (used when `background: true`). Default: false.
-	 */
-	discretionary?: boolean;
-	/** Optional Android foreground service notification customization (used when `background: true`). */
-	notification?: BackgroundTransferNotificationOptions;
 	/** Optional AbortSignal for cooperative cancellation. */
 	signal?: AbortSignal;
 	/** Optional transfer progress callback. */
@@ -242,9 +196,9 @@ export interface UploadFileOptions {
 	mimeType?: string;
 	/** Extra form fields (multipart mode only). */
 	fields?: Record<string, string>;
-	/** Connect timeout in milliseconds (foreground mode only). Default: 15000. */
+	/** Connect timeout in milliseconds. Default: 15000. */
 	connectTimeoutMs?: number;
-	/** Read/write timeout in milliseconds (foreground mode only). Default: 60000. */
+	/** Read/write timeout in milliseconds. Default: 60000. */
 	readTimeoutMs?: number;
 	/** Total wall-clock timeout in milliseconds (0 disables total timeout). Default: 0. */
 	timeoutMs?: number;
@@ -252,26 +206,6 @@ export interface UploadFileOptions {
 	progressIntervalMs?: number;
 	/** Maximum bytes of response body captured as UTF-8 string. Default: 65536. */
 	maxResponseBodyBytes?: number;
-	/**
-	 * Execute transfer using the native background transfer engine so it continues
-	 * when the app is backgrounded or the screen locks.
-	 * Ephemeral one-shot tasks are isolated from `getBackgroundTasks()` and `addBackgroundTransferListener()`.
-	 * For persistent recovery across app restarts, use `startBackgroundUpload`.
-	 * Default: false.
-	 */
-	background?: boolean;
-	/**
-	 * Allow transfer over cellular / metered networks (used when `background: true`).
-	 * Default: true.
-	 */
-	allowsCellular?: boolean;
-	/**
-	 * iOS only: allow the system to defer transfer for optimal power/network conditions
-	 * (used when `background: true`). Default: false.
-	 */
-	discretionary?: boolean;
-	/** Optional Android foreground service notification customization (used when `background: true`). */
-	notification?: BackgroundTransferNotificationOptions;
 	/** Optional AbortSignal for cooperative cancellation. */
 	signal?: AbortSignal;
 	/** Optional transfer progress callback. */
@@ -287,154 +221,4 @@ export interface UploadFileResult {
 	body: string;
 	/** Total bytes sent. */
 	bytesSent: number;
-}
-
-export interface BackgroundDownloadOptions {
-	/**
-	 * Optional stable task identifier. If omitted, a unique ID is generated.
-	 * Rejects with `EEXIST` if an active (pending/running/paused) task with the same ID already exists.
-	 */
-	id?: string;
-	/** Remote HTTP(S) URL. */
-	url: string;
-	/** Target local file path (plain path or file:// URI). */
-	destination: string;
-	/** HTTP method. Default: 'GET'. */
-	method?: string;
-	/** Optional request headers. */
-	headers?: Record<string, string>;
-	/**
-	 * Download to a temp file and atomically replace destination only on 2xx.
-	 * Default: true.
-	 */
-	atomic?: boolean;
-	/** Create destination parent directories automatically. Default: true. */
-	createParentDirectories?: boolean;
-	/** Minimum interval in milliseconds between progress events. Default: 100. */
-	progressIntervalMs?: number;
-	/**
-	 * Maximum bytes of response body captured as UTF-8 `errorBody` on non-2xx responses.
-	 * Set to 0 to skip capturing error body. Default: 16384.
-	 */
-	maxErrorBodyBytes?: number;
-	/**
-	 * Allow transfer over cellular / metered networks.
-	 * Set to false to require Wi-Fi / unmetered network. Default: true.
-	 */
-	allowsCellular?: boolean;
-	/**
-	 * iOS only: allow the system to defer transfer for optimal power/network conditions.
-	 * Default: false.
-	 */
-	discretionary?: boolean;
-	/** Optional user-defined metadata persisted alongside the task across app restarts. */
-	metadata?: Record<string, string>;
-	/** Optional Android foreground service notification customization. */
-	notification?: BackgroundTransferNotificationOptions;
-}
-
-export interface BackgroundUploadOptions {
-	/**
-	 * Optional stable task identifier. If omitted, a unique ID is generated.
-	 * Rejects with `EEXIST` if an active (pending/running/paused) task with the same ID already exists.
-	 */
-	id?: string;
-	/** Remote HTTP(S) URL. */
-	url: string;
-	/** Local file path (or content:// URI on Android). */
-	filePath: string;
-	/** HTTP method. Default: 'PUT' for binary mode, 'POST' for multipart mode. */
-	method?: string;
-	/**
-	 * 'binary': streams raw file bytes as request body.
-	 * 'multipart': builds multipart/form-data body with optional fields.
-	 * Default: 'binary'.
-	 */
-	mode?: UploadMode;
-	/** Optional request headers. */
-	headers?: Record<string, string>;
-	/** Multipart form field name (multipart mode only). Default: 'file'. */
-	fieldName?: string;
-	/** Multipart uploaded filename (multipart mode only). Defaults to source basename. */
-	fileName?: string;
-	/** Content-Type of uploaded file. Default: 'application/octet-stream'. */
-	mimeType?: string;
-	/** Extra form fields (multipart mode only). */
-	fields?: Record<string, string>;
-	/** Minimum interval in milliseconds between progress events. Default: 100. */
-	progressIntervalMs?: number;
-	/** Maximum bytes of response body captured as UTF-8 string. Default: 65536. */
-	maxResponseBodyBytes?: number;
-	/**
-	 * Allow transfer over cellular / metered networks.
-	 * Set to false to require Wi-Fi / unmetered network. Default: true.
-	 */
-	allowsCellular?: boolean;
-	/**
-	 * iOS only: allow the system to defer transfer for optimal power/network conditions.
-	 * Default: false.
-	 */
-	discretionary?: boolean;
-	/** Optional user-defined metadata persisted alongside the task across app restarts. */
-	metadata?: Record<string, string>;
-	/** Optional Android foreground service notification customization. */
-	notification?: BackgroundTransferNotificationOptions;
-}
-
-export interface BackgroundTransferTaskInfo {
-	/** Unique task identifier. */
-	id: string;
-	/** Transfer direction. */
-	direction: TransferDirection;
-	/** Current lifecycle state. */
-	state: BackgroundTransferState;
-	/** Remote URL. */
-	url: string;
-	/** HTTP method. */
-	method: string;
-	/** Destination path (download tasks). */
-	destination?: string;
-	/** Source file path (upload tasks). */
-	filePath?: string;
-	/** Bytes transferred so far. */
-	bytesTransferred: number;
-	/** Expected total bytes, or -1 if unknown. */
-	totalBytes: number;
-	/** Normalized progress in [0, 1], or -1 when totalBytes is unknown. */
-	progress: number;
-	/** Whether the task can currently be paused. */
-	canPause: boolean;
-	/** Whether the task can currently be resumed. */
-	canResume: boolean;
-	/** User-defined persisted metadata. */
-	metadata: Record<string, string>;
-	/** Task creation timestamp (Unix ms). */
-	createdAt: number;
-	/** Last state/progress update timestamp (Unix ms). */
-	updatedAt: number;
-	/** Download completion payload when state === 'completed' and direction === 'download'. */
-	downloadResult?: DownloadFileResult;
-	/** Upload completion payload when state === 'completed' and direction === 'upload'. */
-	uploadResult?: UploadFileResult;
-	/** Error code when state === 'failed' or 'cancelled'. */
-	errorCode?: FileSystemErrorCode | string;
-	/** Error message when state === 'failed' or 'cancelled'. */
-	errorMessage?: string;
-}
-
-export interface BackgroundTransferEvent {
-	/** Event kind. */
-	type: BackgroundTransferEventType;
-	/** Latest task snapshot. */
-	task: BackgroundTransferTaskInfo;
-}
-
-export interface WaitForBackgroundTaskOptions {
-	/**
-	 * Optional AbortSignal to stop waiting (detaches listener and rejects with ECANCELLED).
-	 * Does NOT cancel the underlying persistent background task; call `cancelBackgroundTask` to cancel it.
-	 */
-	signal?: AbortSignal;
-	/** Optional progress callback forwarded while waiting. */
-	onProgress?: (event: TransferProgressEvent) => void;
 }

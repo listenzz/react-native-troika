@@ -18,7 +18,6 @@ FOUNDATION_EXPORT NSString *RNFileSystemTrimTrailingSlash(NSString *path);
 FOUNDATION_EXPORT BOOL RNFileSystemIsExistingDirectory(NSString *path);
 FOUNDATION_EXPORT BOOL RNFileSystemPathIsInsideOrEqual(NSString *parentPath, NSString *candidatePath);
 FOUNDATION_EXPORT int64_t RNFileSystemFileSize(NSString *path);
-FOUNDATION_EXPORT int64_t RNFileSystemParseContentRangeTotal(NSString * _Nullable contentRangeHeader);
 
 FOUNDATION_EXPORT BOOL RNFileSystemEnsureParentDirectory(NSString *filePath, NSError **error);
 FOUNDATION_EXPORT NSString *RNFileSystemSiblingTempPath(NSString *targetPath, NSString *suffix);
@@ -39,7 +38,6 @@ FOUNDATION_EXPORT NSString * _Nullable RNFileSystemDecodeData(NSData *data, NSSt
 FOUNDATION_EXPORT NSData * _Nullable RNFileSystemEncodeString(NSString *contents, NSString *encoding, NSError **error);
 FOUNDATION_EXPORT NSDictionary<NSString *, NSString *> *RNFileSystemLowercaseHeaders(NSDictionary * _Nullable headers);
 FOUNDATION_EXPORT NSString *RNFileSystemLossyUTF8String(NSData *data);
-FOUNDATION_EXPORT NSString *RNFileSystemSHA256String(NSString *input);
 FOUNDATION_EXPORT BOOL RNFileSystemWriteMultipartFile(NSString *sourcePath,
 													  NSString *outputPath,
 													  NSString *boundary,

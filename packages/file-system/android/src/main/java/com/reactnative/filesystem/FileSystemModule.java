@@ -35,8 +35,6 @@ public class FileSystemModule extends NativeFileSystemSpec {
 	private final ExecutorService ioExecutor;
 	private final ExecutorService transferExecutor;
 	private final FileSystemTransferManager transferManager;
-	private final FileSystemBackgroundManager backgroundManager;
-	private volatile String bgListenerToken;
 	private volatile boolean invalidated = false;
 
 	public FileSystemModule(@NonNull ReactApplicationContext reactContext) {
@@ -49,8 +47,6 @@ public class FileSystemModule extends NativeFileSystemSpec {
 			transferExecutor,
 			this::emitProgress
 		);
-		this.backgroundManager = FileSystemBackgroundManager.getInstance(appContext);
-		this.bgListenerToken = this.backgroundManager.addEventListener(this::emitBackgroundEvent);
 	}
 
 	@NonNull
@@ -111,19 +107,6 @@ public class FileSystemModule extends NativeFileSystemSpec {
 		event.putDouble("totalBytes", (double) totalBytes);
 		event.putDouble("progress", progress);
 		emitOnTransferProgress(event);
-	}
-
-	private void emitBackgroundEvent(
-		@NonNull String eventType,
-		@NonNull BackgroundTransferRecord snapshot
-	) {
-		if (invalidated || mEventEmitterCallback == null) {
-			return;
-		}
-		WritableMap event = Arguments.createMap();
-		event.putString("type", eventType);
-		event.putMap("task", snapshot.toWritableMap());
-		emitOnBackgroundTransferEvent(event);
 	}
 
 	@Override
@@ -656,66 +639,8 @@ public class FileSystemModule extends NativeFileSystemSpec {
 	}
 
 	@Override
-	public void startBackgroundDownload(String taskId, ReadableMap options, Promise promise) {
-		if (invalidated) {
-			promise.reject("ECANCELLED", "FileSystem module invalidated");
-			return;
-		}
-		backgroundManager.startBackgroundDownload(taskId, options, bgListenerToken, promise);
-	}
-
-	@Override
-	public void startBackgroundUpload(String taskId, ReadableMap options, Promise promise) {
-		if (invalidated) {
-			promise.reject("ECANCELLED", "FileSystem module invalidated");
-			return;
-		}
-		backgroundManager.startBackgroundUpload(taskId, options, bgListenerToken, promise);
-	}
-
-	@Override
-	public void getBackgroundTasks(Promise promise) {
-		backgroundManager.getBackgroundTasks(promise);
-	}
-
-	@Override
-	public void getBackgroundTask(String taskId, Promise promise) {
-		backgroundManager.getBackgroundTask(taskId, promise);
-	}
-
-	@Override
-	public void pauseBackgroundTask(String taskId, Promise promise) {
-		backgroundManager.pauseBackgroundTask(taskId, promise);
-	}
-
-	@Override
-	public void resumeBackgroundTask(String taskId, Promise promise) {
-		backgroundManager.resumeBackgroundTask(taskId, promise);
-	}
-
-	@Override
-	public void cancelBackgroundTask(String taskId, Promise promise) {
-		backgroundManager.cancelBackgroundTask(taskId, promise);
-	}
-
-	@Override
-	public void removeBackgroundTask(String taskId, Promise promise) {
-		backgroundManager.removeBackgroundTask(taskId, promise);
-	}
-
-	@Override
-	public void clearFinishedBackgroundTasks(Promise promise) {
-		backgroundManager.clearFinishedBackgroundTasks(promise);
-	}
-
-	@Override
 	public void invalidate() {
 		invalidated = true;
-		String token = bgListenerToken;
-		bgListenerToken = null;
-		backgroundManager.removeEventListener(token);
-		backgroundManager.cancelEphemeralTasksForOwner(token);
-		// Cancel foreground and ephemeral one-shot tasks; persistent background transfers survive JS reload.
 		transferManager.invalidate();
 		ioExecutor.shutdownNow();
 		transferExecutor.shutdownNow();

@@ -15,6 +15,7 @@ import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.modules.network.OkHttpClientProvider;
 
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -196,6 +197,16 @@ final class FileSystemTransferManager {
 					}
 					if (createParentDirs) {
 						FileSystemUtils.ensureParentDirectory(destFile);
+					} else {
+						File parent = destFile.getParentFile();
+						if (parent != null) {
+							if (!parent.exists()) {
+								throw new FileSystemException("ENOENT", "Parent directory does not exist: " + parent.getAbsolutePath());
+							}
+							if (!parent.isDirectory()) {
+								throw new FileSystemException("ENOTDIR", "Parent path is not a directory: " + parent.getAbsolutePath());
+							}
+						}
 					}
 					writeFile = atomic ? FileSystemUtils.siblingTempFile(destFile, "download") : destFile;
 
@@ -206,7 +217,17 @@ final class FileSystemTransferManager {
 						progressEmitter.emit(taskId, "download", 0L, contentLength, contentLength > 0 ? 0.0 : -1.0);
 					}
 
-					try (FileOutputStream out = new FileOutputStream(writeFile)) {
+					FileOutputStream out = null;
+					try {
+						try {
+							out = new FileOutputStream(writeFile);
+						} catch (FileNotFoundException e) {
+							File parent = writeFile.getParentFile();
+							if (parent != null && !parent.exists()) {
+								throw new FileSystemException("ENOENT", "Parent directory does not exist: " + parent.getAbsolutePath(), e);
+							}
+							throw new FileSystemException("EIO", "Failed to open output file: " + writeFile.getAbsolutePath(), e);
+						}
 						if (body != null) {
 							InputStream in = body.byteStream();
 							byte[] buffer = new byte[FileSystemUtils.STREAM_BUFFER_SIZE];
@@ -215,7 +236,11 @@ final class FileSystemTransferManager {
 								if (handle.cancelled.get() || invalidated) {
 									throw new FileSystemException("ECANCELLED", "Download cancelled");
 								}
-								out.write(buffer, 0, read);
+								try {
+									out.write(buffer, 0, read);
+								} catch (IOException e) {
+									throw new FileSystemException("EIO", "Failed writing downloaded file: " + e.getMessage(), e);
+								}
 								bytesWritten += read;
 								if (emitProgress) {
 									long now = SystemClock.uptimeMillis();
@@ -229,8 +254,21 @@ final class FileSystemTransferManager {
 								}
 							}
 						}
-						out.flush();
-						out.getFD().sync();
+						try {
+							out.flush();
+							out.getFD().sync();
+							out.close();
+							out = null;
+						} catch (IOException e) {
+							throw new FileSystemException("EIO", "Failed flushing downloaded file: " + e.getMessage(), e);
+						}
+					} finally {
+						if (out != null) {
+							try {
+								out.close();
+							} catch (IOException ignored) {
+							}
+						}
 					}
 
 					if (handle.cancelled.get() || invalidated) {
@@ -418,8 +456,18 @@ final class FileSystemTransferManager {
 		} catch (IllegalArgumentException e) {
 			rejectOnce(taskId, handle, promise, "EINVAL", e.getMessage() != null ? e.getMessage() : "Invalid upload options", e);
 		} catch (IOException e) {
+			FileSystemException fsCause = unwrapFileSystemException(e);
 			if (handle.cancelled.get() || invalidated) {
 				rejectOnce(taskId, handle, promise, "ECANCELLED", "Upload cancelled", e);
+			} else if (fsCause != null) {
+				rejectOnce(
+					taskId,
+					handle,
+					promise,
+					fsCause.getCode(),
+					fsCause.getMessage() != null ? fsCause.getMessage() : fsCause.getCode(),
+					fsCause
+				);
 			} else if (FileSystemUtils.isTimeoutIOException(e)) {
 				rejectOnce(taskId, handle, promise, "ETIMEOUT", e.getMessage() != null ? e.getMessage() : "Upload timed out", e);
 			} else {
@@ -520,6 +568,20 @@ final class FileSystemTransferManager {
 		return null;
 	}
 
+	@Nullable
+	private static FileSystemException unwrapFileSystemException(@Nullable Throwable error) {
+		Throwable current = error;
+		int depth = 0;
+		while (current != null && depth < 16) {
+			if (current instanceof FileSystemException) {
+				return (FileSystemException) current;
+			}
+			current = current.getCause();
+			depth++;
+		}
+		return null;
+	}
+
 	private static final class StreamingUploadRequestBody extends RequestBody {
 
 		private final Context context;
@@ -583,9 +645,23 @@ final class FileSystemTransferManager {
 				long sent = 0L;
 				long lastEmitMs = 0L;
 				int read;
-				while ((read = stream.read(buffer)) != -1) {
+				while (true) {
+					try {
+						read = stream.read(buffer);
+					} catch (IOException e) {
+						throw new IOException(
+							e.getMessage(),
+							new FileSystemException("EIO", "Failed reading upload source: " + e.getMessage(), e)
+						);
+					}
+					if (read == -1) {
+						break;
+					}
 					if (handle.cancelled.get()) {
-						throw new IOException("Upload cancelled");
+						throw new IOException(
+							"Upload cancelled",
+							new FileSystemException("ECANCELLED", "Upload cancelled")
+						);
 					}
 					sink.write(buffer, 0, read);
 					sent += read;

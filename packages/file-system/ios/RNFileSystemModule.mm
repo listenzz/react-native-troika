@@ -1,5 +1,4 @@
 #import "RNFileSystemModule.h"
-#import "RNFileSystemBackgroundTransfer.h"
 #import "RNFileSystemTransfer.h"
 #import "RNFileSystemUtils.h"
 
@@ -12,7 +11,6 @@
 	dispatch_queue_t _ioQueue;
 	os_unfair_lock _tasksLock;
 	NSMutableDictionary<NSString *, id<RNFileSystemCancellableTask>> *_tasks;
-	NSString *_bgListenerToken;
 	BOOL _invalidated;
 }
 
@@ -27,14 +25,6 @@ RCT_EXPORT_MODULE(RNFileSystem)
 		_ioQueue = dispatch_queue_create("com.sdcx.filesystem.io", DISPATCH_QUEUE_CONCURRENT);
 		_tasksLock = OS_UNFAIR_LOCK_INIT;
 		_tasks = [NSMutableDictionary dictionary];
-		__weak RNFileSystemModule *weakSelf = self;
-		_bgListenerToken = [[RNFileSystemBackgroundTransfer sharedManager]
-			addEventListener:^(NSString *eventType, NSDictionary<NSString *, id> *taskSnapshot) {
-				__strong RNFileSystemModule *strongSelf = weakSelf;
-				if (strongSelf != nil) {
-					[strongSelf _emitBackgroundEvent:eventType task:taskSnapshot];
-				}
-			}];
 	}
 	return self;
 }
@@ -84,27 +74,6 @@ RCT_EXPORT_MODULE(RNFileSystem)
 			@"progress": @(progress),
 		}];
 	}
-}
-
-- (void)_emitBackgroundEvent:(NSString *)eventType
-						task:(NSDictionary<NSString *, id> *)taskSnapshot {
-	os_unfair_lock_lock(&_tasksLock);
-	BOOL active = !_invalidated;
-	os_unfair_lock_unlock(&_tasksLock);
-
-	if (active && self->_eventEmitterCallback) {
-		[self emitOnBackgroundTransferEvent:@{
-			@"type": eventType,
-			@"task": taskSnapshot,
-		}];
-	}
-}
-
-- (nullable NSString *)_currentOwnerToken {
-	os_unfair_lock_lock(&_tasksLock);
-	NSString *token = _invalidated ? nil : _bgListenerToken;
-	os_unfair_lock_unlock(&_tasksLock);
-	return token;
 }
 
 - (void)exists:(NSString *)path
@@ -790,94 +759,14 @@ createParentDirectories:(BOOL)createParentDirectories
 	}
 }
 
-- (void)startBackgroundDownload:(NSString *)taskId
-						options:(NSDictionary *)options
-						resolve:(RCTPromiseResolveBlock)resolve
-						 reject:(RCTPromiseRejectBlock)reject {
-	NSString *owner = [self _currentOwnerToken];
-	if (owner == nil) {
-		reject(@"ECANCELLED", @"FileSystem module invalidated", nil);
-		return;
-	}
-	[[RNFileSystemBackgroundTransfer sharedManager] startDownloadWithTaskId:taskId
-																	options:options
-																 ownerToken:owner
-																	resolve:resolve
-																	 reject:reject];
-}
-
-- (void)startBackgroundUpload:(NSString *)taskId
-					  options:(NSDictionary *)options
-					  resolve:(RCTPromiseResolveBlock)resolve
-					   reject:(RCTPromiseRejectBlock)reject {
-	NSString *owner = [self _currentOwnerToken];
-	if (owner == nil) {
-		reject(@"ECANCELLED", @"FileSystem module invalidated", nil);
-		return;
-	}
-	[[RNFileSystemBackgroundTransfer sharedManager] startUploadWithTaskId:taskId
-																  options:options
-															   ownerToken:owner
-																  resolve:resolve
-																   reject:reject];
-}
-
-- (void)getBackgroundTasks:(RCTPromiseResolveBlock)resolve
-					reject:(RCTPromiseRejectBlock)reject {
-	[[RNFileSystemBackgroundTransfer sharedManager] getTasksWithResolve:resolve reject:reject];
-}
-
-- (void)getBackgroundTask:(NSString *)taskId
-				  resolve:(RCTPromiseResolveBlock)resolve
-				   reject:(RCTPromiseRejectBlock)reject {
-	[[RNFileSystemBackgroundTransfer sharedManager] getTaskWithId:taskId resolve:resolve reject:reject];
-}
-
-- (void)pauseBackgroundTask:(NSString *)taskId
-					resolve:(RCTPromiseResolveBlock)resolve
-					 reject:(RCTPromiseRejectBlock)reject {
-	[[RNFileSystemBackgroundTransfer sharedManager] pauseTaskWithId:taskId resolve:resolve reject:reject];
-}
-
-- (void)resumeBackgroundTask:(NSString *)taskId
-					 resolve:(RCTPromiseResolveBlock)resolve
-					  reject:(RCTPromiseRejectBlock)reject {
-	[[RNFileSystemBackgroundTransfer sharedManager] resumeTaskWithId:taskId resolve:resolve reject:reject];
-}
-
-- (void)cancelBackgroundTask:(NSString *)taskId
-					 resolve:(RCTPromiseResolveBlock)resolve
-					  reject:(RCTPromiseRejectBlock)reject {
-	[[RNFileSystemBackgroundTransfer sharedManager] cancelTaskWithId:taskId resolve:resolve reject:reject];
-}
-
-- (void)removeBackgroundTask:(NSString *)taskId
-					 resolve:(RCTPromiseResolveBlock)resolve
-					  reject:(RCTPromiseRejectBlock)reject {
-	[[RNFileSystemBackgroundTransfer sharedManager] removeTaskWithId:taskId resolve:resolve reject:reject];
-}
-
-- (void)clearFinishedBackgroundTasks:(RCTPromiseResolveBlock)resolve
-							  reject:(RCTPromiseRejectBlock)reject {
-	[[RNFileSystemBackgroundTransfer sharedManager] clearFinishedTasksWithResolve:resolve reject:reject];
-}
-
 - (void)invalidate {
 	NSArray<id<RNFileSystemCancellableTask>> *activeTasks = nil;
-	NSString *listenerToken = nil;
 	os_unfair_lock_lock(&_tasksLock);
 	_invalidated = YES;
 	activeTasks = [_tasks allValues];
 	[_tasks removeAllObjects];
-	listenerToken = _bgListenerToken;
-	_bgListenerToken = nil;
 	os_unfair_lock_unlock(&_tasksLock);
 
-	if (listenerToken != nil) {
-		[[RNFileSystemBackgroundTransfer sharedManager] removeEventListener:listenerToken];
-		[[RNFileSystemBackgroundTransfer sharedManager] cancelEphemeralTasksForOwner:listenerToken];
-	}
-	// Cancel foreground and ephemeral one-shot tasks; persistent background transfers survive JS reload.
 	for (id<RNFileSystemCancellableTask> task in activeTasks) {
 		[task cancel];
 	}

@@ -24,11 +24,6 @@ export type NativeTransferProgressEvent = {
 	progress: CodegenTypes.Double;
 };
 
-export type NativeBackgroundTransferEvent = {
-	type: string;
-	task: CodegenTypes.UnsafeObject;
-};
-
 export interface Spec extends TurboModule {
 	getConstants(): {
 		documentDir: string;
@@ -92,24 +87,7 @@ export interface Spec extends TurboModule {
 	): Promise<CodegenTypes.UnsafeObject>;
 	cancelTask(taskId: string): void;
 
-	startBackgroundDownload(
-		taskId: string,
-		options: CodegenTypes.UnsafeObject,
-	): Promise<CodegenTypes.UnsafeObject>;
-	startBackgroundUpload(
-		taskId: string,
-		options: CodegenTypes.UnsafeObject,
-	): Promise<CodegenTypes.UnsafeObject>;
-	getBackgroundTasks(): Promise<CodegenTypes.UnsafeObject[]>;
-	getBackgroundTask(taskId: string): Promise<CodegenTypes.UnsafeObject | null>;
-	pauseBackgroundTask(taskId: string): Promise<CodegenTypes.UnsafeObject>;
-	resumeBackgroundTask(taskId: string): Promise<CodegenTypes.UnsafeObject>;
-	cancelBackgroundTask(taskId: string): Promise<void>;
-	removeBackgroundTask(taskId: string): Promise<void>;
-	clearFinishedBackgroundTasks(): Promise<void>;
-
 	readonly onTransferProgress: CodegenTypes.EventEmitter<NativeTransferProgressEvent>;
-	readonly onBackgroundTransferEvent: CodegenTypes.EventEmitter<NativeBackgroundTransferEvent>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('RNFileSystem');

@@ -191,23 +191,6 @@ int64_t RNFileSystemFileSize(NSString *path) {
 	return st.st_size > 0 ? (int64_t)st.st_size : 0;
 }
 
-int64_t RNFileSystemParseContentRangeTotal(NSString * _Nullable contentRangeHeader) {
-	if (![contentRangeHeader isKindOfClass:[NSString class]] || contentRangeHeader.length == 0) {
-		return -1;
-	}
-	NSRange slash = [contentRangeHeader rangeOfString:@"/" options:NSBackwardsSearch];
-	if (slash.location == NSNotFound || slash.location + 1 >= contentRangeHeader.length) {
-		return -1;
-	}
-	NSString *totalStr = [[contentRangeHeader substringFromIndex:slash.location + 1]
-		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-	if (totalStr.length == 0 || [totalStr isEqualToString:@"*"]) {
-		return -1;
-	}
-	long long value = strtoll(totalStr.UTF8String, NULL, 10);
-	return value > 0 ? (int64_t)value : -1;
-}
-
 BOOL RNFileSystemEnsureParentDirectory(NSString *filePath, NSError **error) {
 	NSString *parentDir = [filePath stringByDeletingLastPathComponent];
 	if (parentDir.length == 0 || [parentDir isEqualToString:@"/"]) {
@@ -869,13 +852,6 @@ NSString *RNFileSystemLossyUTF8String(NSData *data) {
 	}
 	NSString *latin1 = [[NSString alloc] initWithData:data encoding:NSISOLatin1StringEncoding];
 	return latin1 ?: @"";
-}
-
-NSString *RNFileSystemSHA256String(NSString *input) {
-	NSData *data = [input dataUsingEncoding:NSUTF8StringEncoding] ?: [NSData data];
-	unsigned char digest[CC_SHA256_DIGEST_LENGTH];
-	CC_SHA256(data.bytes, (CC_LONG)data.length, digest);
-	return RNFileSystemHexStringFromBytes(digest, CC_SHA256_DIGEST_LENGTH);
 }
 
 static NSString *RNFileSystemEscapeMultipartValue(NSString *raw) {
