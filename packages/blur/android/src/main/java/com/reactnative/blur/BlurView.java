@@ -178,7 +178,7 @@ public class BlurView extends ReactViewGroup {
 		mHasDrawnHardwareBlur = false;
 		mHasCapturedOnce = false;
 		mStaticDirty = true;
-		if (mEngine != null) {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mEngine != null) {
 			mEngine.release();
 		}
 	}
@@ -186,7 +186,7 @@ public class BlurView extends ReactViewGroup {
 	private void clearCaptureCache() {
 		mHasDrawnHardwareBlur = false;
 		mHasCapturedOnce = false;
-		if (mEngine != null) {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mEngine != null) {
 			mEngine.discardDisplayList();
 		}
 	}
@@ -280,7 +280,8 @@ public class BlurView extends ReactViewGroup {
 	}
 
 	private void onPreDrawFrame() {
-		if (mEngine == null ||
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+			mEngine == null ||
 			!shouldObservePreDraw() ||
 			!isShown() ||
 			getWidth() <= 0 ||
@@ -427,7 +428,7 @@ public class BlurView extends ReactViewGroup {
 
 	private void drawFallbackSurface(@NonNull Canvas canvas, int width, int height, float intensityRatio) {
 		if (mReducedTransparencyFallbackColor != null) {
-			mOverlayPaint.setColor(BlurMaterialSpec.scaleAlpha(mReducedTransparencyFallbackColor, intensityRatio));
+			mOverlayPaint.setColor(mReducedTransparencyFallbackColor);
 			canvas.drawRect(0f, 0f, width, height, mOverlayPaint);
 			return;
 		}
@@ -479,7 +480,9 @@ public class BlurView extends ReactViewGroup {
 			return;
 		}
 
-		boolean drewHardwareBlur = mEngine != null && mEngine.draw(canvas, width, height);
+		boolean drewHardwareBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+			&& mEngine != null
+			&& mEngine.draw(canvas, width, height);
 		if (drewHardwareBlur) {
 			mHasDrawnHardwareBlur = true;
 			drawActiveOverlay(canvas, width, height, intensityRatio);
