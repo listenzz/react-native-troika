@@ -1,2 +1,1 @@
--keep interface com.sdcx.coordination.** { *; }
--keep class com.sdcx.coordination.** { *; }
+# No custom ProGuard rules required.

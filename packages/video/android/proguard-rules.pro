@@ -1,1 +1,1 @@
--keep class com.sdcx.video.** { *; }
+# No custom ProGuard rules required.

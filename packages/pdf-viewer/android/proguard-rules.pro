@@ -1,1 +1,1 @@
--keep class com.reactnative.pdfviewer.** { *; }
+# No custom ProGuard rules required.

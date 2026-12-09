@@ -1,1 +1,1 @@
--keep class com.reactnative.pagerview.** { *; }
+# No custom ProGuard rules required.

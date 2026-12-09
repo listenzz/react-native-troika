@@ -1,1 +1,1 @@
--keep class com.reactnative.blur.** { *; }
+# No custom ProGuard rules required.
