@@ -540,7 +540,14 @@ public class WheelView extends View {
 
             case MotionEvent.ACTION_CANCEL: {
                 recycleVelocityTracker();
-                handleDragRelease(0f);
+                boolean shouldSettle = isDragging
+                    || wasAnimatingOnDown
+                    || Math.abs(scrollOffset - nearestValidOffset()) >= SETTLE_POSITION_EPSILON_PX;
+                isDragging = false;
+                wasAnimatingOnDown = false;
+                if (shouldSettle) {
+                    handleDragRelease(0f);
+                }
                 return true;
             }
 

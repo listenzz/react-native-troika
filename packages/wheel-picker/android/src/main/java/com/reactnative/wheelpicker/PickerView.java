@@ -77,6 +77,7 @@ public class PickerView extends FrameLayout implements WheelAdapter<String>, OnI
 		wheelView.setAdapter(this);
 		if (!items.isEmpty()) {
 			int clamped = Math.max(0, Math.min(selectedIndex, items.size() - 1));
+			this.selectedIndex = clamped;
 			wheelView.setCurrentItem(clamped);
 		}
 	}

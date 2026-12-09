@@ -119,6 +119,9 @@ static NSArray<NSString *> *NSArrayFromVector(const std::vector<std::string> &it
 }
 
 - (void)dispatchOnItemSelected:(NSInteger)selectedIndex {
+	if (!_eventEmitter) {
+		return;
+	}
 	[self eventEmitter].onItemSelected({
 		.selectedIndex = static_cast<int>(selectedIndex)
 	});
