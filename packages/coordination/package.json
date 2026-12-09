@@ -1,7 +1,7 @@
 {
 	"name": "@sdcx/coordination",
 	"description": "Shared native scroll and keyboard coordination contracts and stateless primitives for @sdcx packages.",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"main": "./dist/index",
 	"module": "./dist/index",
 	"types": "./dist/index.d.ts",

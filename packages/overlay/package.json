@@ -1,7 +1,7 @@
 {
 	"name": "@sdcx/overlay",
 	"description": "A react-native Overlay component.",
-	"version": "2.0.0",
+	"version": "2.0.1",
 	"main": "./dist/index",
 	"module": "./dist/index",
 	"types": "./dist/index.d.ts",
@@ -48,8 +48,8 @@
 		}
 	},
 	"peerDependencies": {
-		"react": ">=16.8",
-		"react-native": ">=0.60"
+		"react": ">=18",
+		"react-native": ">=0.82"
 	},
 	"devDependencies": {}
 }

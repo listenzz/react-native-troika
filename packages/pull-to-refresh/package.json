@@ -1,7 +1,7 @@
 {
 	"name": "@sdcx/pull-to-refresh",
 	"description": "A react-native PullToRefresh component.",
-	"version": "1.2.0",
+	"version": "1.2.1",
 	"main": "./dist/index",
 	"module": "./dist/index",
 	"types": "./dist/index.d.ts",
@@ -37,7 +37,7 @@
 		"lint": "eslint . --fix --ext .js,.jsx,.ts,.tsx"
 	},
 	"dependencies": {
-		"@sdcx/coordination": "^1.0.0"
+		"@sdcx/coordination": "^1.0.1"
 	},
 	"peerDependencies": {
 		"react": ">=16.8",

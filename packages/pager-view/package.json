@@ -37,7 +37,7 @@
 		"lint": "eslint . --fix --ext .js,.jsx,.ts,.tsx"
 	},
 	"dependencies": {
-		"@sdcx/coordination": "^1.0.0"
+		"@sdcx/coordination": "^1.0.1"
 	},
 	"peerDependencies": {
 		"react": ">=18",
