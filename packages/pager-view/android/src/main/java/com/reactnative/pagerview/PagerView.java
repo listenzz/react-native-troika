@@ -380,11 +380,10 @@ public class PagerView extends ViewGroup implements ScrollableComposite, Gesture
 		}
 		if (emitEvents) {
 			emitPageScroll(clamped, 0.0);
+			emitPageSelectedIfNeeded(clamped);
 		}
 		setScrollState(SCROLL_STATE_IDLE);
-		if (emitEvents) {
-			emitPageSelectedIfNeeded(clamped);
-		} else if (mPendingCommandPage < 0 && mCurrentPage != mLastEmittedSelectedPage) {
+		if (!emitEvents && mPendingCommandPage < 0 && mCurrentPage != mLastEmittedSelectedPage) {
 			scheduleSelectionSync();
 		}
 	}
@@ -1060,8 +1059,8 @@ public class PagerView extends ViewGroup implements ScrollableComposite, Gesture
 			mTargetPage = -1;
 			mCurrentPage = clamped;
 			emitPageScroll(clamped, 0.0);
-			setScrollState(SCROLL_STATE_IDLE);
 			emitPageSelectedIfNeeded(clamped);
+			setScrollState(SCROLL_STATE_IDLE);
 			return;
 		}
 

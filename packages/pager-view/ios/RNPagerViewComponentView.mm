@@ -665,11 +665,9 @@ static NSString *RNPagerScrollStateName(RNPagerScrollState state) {
 
 	if (emitEvents) {
 		[self emitPageScrollForPosition:clamped offset:0.0];
-	}
-	[self setScrollState:RNPagerScrollStateIdle];
-	if (emitEvents) {
 		[self emitPageSelectedIfNeeded:clamped];
 	}
+	[self setScrollState:RNPagerScrollStateIdle];
 }
 
 #pragma mark - Event Emission
