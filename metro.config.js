@@ -6,10 +6,15 @@ const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
  *
  * @type {import('@react-native/metro-config').MetroConfig}
  */
-const config = {
-	server: {
-		port: 8083,
-	},
-};
+const envPort = Number.parseInt(process.env.RCT_METRO_PORT || '', 10);
+
+const config =
+	Number.isInteger(envPort) && envPort > 0
+		? {
+				server: {
+					port: envPort,
+				},
+			}
+		: {};
 
 module.exports = mergeConfig(getDefaultConfig(__dirname), config);
