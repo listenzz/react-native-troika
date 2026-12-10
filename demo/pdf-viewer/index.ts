@@ -6,6 +6,14 @@ import PdfPagerScreen from './PdfPagerScreen';
 
 export function registerPdfViewerComponent() {
 	Navigation.registerComponent('PdfViewerDemo', () => PdfViewerDemo);
-	Navigation.registerComponent('PdfReaderScreen', () => PdfReaderScreen);
-	Navigation.registerComponent('PdfPagerScreen', () => PdfPagerScreen);
+	Navigation.registerComponent('PdfReaderScreen', () => PdfReaderScreen, {
+		options: {
+			statusBarStyle: 'dark-content',
+		},
+	});
+	Navigation.registerComponent('PdfPagerScreen', () => PdfPagerScreen, {
+		options: {
+			statusBarStyle: 'dark-content',
+		},
+	});
 }

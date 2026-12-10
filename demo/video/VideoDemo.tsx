@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { type NavigationProps, withNavigationItem } from 'hybrid-navigation';
+import { type NavigationProps } from 'hybrid-navigation';
 import { type DemoItem, DemoList } from '../components/DemoKit';
 import { useToast } from '../overlay/Toast';
 import { clearSampleVideoCache } from './videoSamples';
@@ -91,4 +91,4 @@ function VideoDemo({ navigator }: NavigationProps) {
 	);
 }
 
-export default withNavigationItem({})(VideoDemo);
+export default VideoDemo;

@@ -7,9 +7,6 @@ jest.mock('../BottomModal', () => ({
 	BottomModal: (props: React.PropsWithChildren<{ footer?: React.ReactNode }>) =>
 		require('react').createElement('BottomModal', props, props.children, props.footer),
 }));
-jest.mock('hybrid-navigation', () => ({
-	withNavigationItem: () => (component: unknown) => component,
-}));
 jest.mock('react-native-gesture-handler', () => ({ GestureHandlerRootView: 'GestureRoot' }));
 jest.mock('react-native-safe-area-context', () => ({
 	useSafeAreaInsets: () => ({ top: 0, bottom: 34 }),

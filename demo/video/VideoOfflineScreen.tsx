@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import { Video, type VideoRef } from '@sdcx/video';
 import {
 	DemoButton,
@@ -212,7 +211,7 @@ function VideoOfflineScreen() {
 	);
 }
 
-export default withNavigationItem({})(VideoOfflineScreen);
+export default VideoOfflineScreen;
 
 const styles = StyleSheet.create({
 	headerRow: {

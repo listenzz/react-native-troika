@@ -1,5 +1,5 @@
 import { KeyboardInsetsView } from '@sdcx/keyboard-insets';
-import { useNavigator, withNavigationItem } from 'hybrid-navigation';
+import { useNavigator } from 'hybrid-navigation';
 import React, { useCallback, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,7 +25,7 @@ function TextInputBottomSheet() {
 	};
 
 	const onClose = () => {
-		navigator.hideModal();
+		navigator.closeSelf();
 	};
 
 	const save = async () => {
@@ -189,6 +189,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({
-	navigationBarColorAndroid: '#FFFFFF',
-})(TextInputBottomSheet);
+export default TextInputBottomSheet;

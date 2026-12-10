@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { NavigationProps, withNavigationItem } from 'hybrid-navigation';
+import { NavigationProps } from 'hybrid-navigation';
 import MediaPicker, {
 	isMediaPickerError,
 	type MediaAsset,
@@ -657,7 +657,7 @@ function MetaCell({ label, value }: { label: string; value: string }) {
 	);
 }
 
-export default withNavigationItem({})(MediaPickerDemo);
+export default MediaPickerDemo;
 
 const styles = StyleSheet.create({
 	statusPanel: {

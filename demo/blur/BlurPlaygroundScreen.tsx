@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import {
 	BlurView,
 	isNativeBlurSupported,
@@ -271,7 +270,7 @@ function BlurPlaygroundScreen() {
 	);
 }
 
-export default withNavigationItem({})(BlurPlaygroundScreen);
+export default BlurPlaygroundScreen;
 
 const styles = StyleSheet.create({
 	stageContainer: {

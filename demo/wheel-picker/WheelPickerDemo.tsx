@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import { DemoPanel, DemoPill, DemoScreen, demoTheme } from '../components/DemoKit';
 import CityPicker, { formatCityName } from './CityPicker';
 import TimePicker from './TimePicker';
 
-export default withNavigationItem({})(WheelPicker);
+export default WheelPicker;
 
 function WheelPicker() {
 	const [citycode, setCitycode] = useState('1501');

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { NavigationProps, RESULT_OK, withNavigationItem } from 'hybrid-navigation';
+import { NavigationProps, RESULT_OK } from 'hybrid-navigation';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { pickMedia } from '@sdcx/media-picker';
@@ -314,9 +314,7 @@ function ImageCropPage({
 	);
 }
 
-export default withNavigationItem({
-	statusBarStyle: 'light-content',
-})(ImageCropPage);
+export default ImageCropPage;
 
 const styles = StyleSheet.create({
 	container: {

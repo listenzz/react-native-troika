@@ -5,5 +5,9 @@ import ImageCropPage from './ImageCropPage';
 
 export function registerImageCropComponent() {
 	Navigation.registerComponent('ImageCropDemo', () => ImageCropDemo);
-	Navigation.registerComponent('ImageCropPage', () => ImageCropPage);
+	Navigation.registerComponent('ImageCropPage', () => ImageCropPage, {
+		options: {
+			statusBarStyle: 'light-content',
+		},
+	});
 }

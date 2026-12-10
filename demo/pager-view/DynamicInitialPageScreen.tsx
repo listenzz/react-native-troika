@@ -1,6 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import PagerView, {
 	type PageScrollState,
 	type PageScrollStateChangedNativeEvent,
@@ -300,4 +299,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(DynamicInitialPageScreen);
+export default DynamicInitialPageScreen;

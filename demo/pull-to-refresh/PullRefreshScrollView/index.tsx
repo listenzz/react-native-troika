@@ -1,4 +1,3 @@
-import { withNavigationItem } from 'hybrid-navigation';
 import React, { useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { ScrollViewPage } from '../../components/ScrollViewPage';
@@ -55,4 +54,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(PullRefreshScrollView);
+export default PullRefreshScrollView;

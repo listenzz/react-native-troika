@@ -1,4 +1,3 @@
-import { withNavigationItem } from 'hybrid-navigation';
 import React, { useRef, useState } from 'react';
 import { WebViewPage } from '../../components/WebViewPage';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
@@ -55,4 +54,4 @@ function PullRefreshWebView({ safeArea = true }: Props) {
 	);
 }
 
-export default withNavigationItem({})(PullRefreshWebView);
+export default PullRefreshWebView;

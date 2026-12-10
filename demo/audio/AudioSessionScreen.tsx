@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import Audio, {
 	type AudioInterruptionMode,
 	createAudioPlayer,
@@ -437,7 +436,7 @@ function AudioSessionScreen() {
 	);
 }
 
-export default withNavigationItem({})(AudioSessionScreen);
+export default AudioSessionScreen;
 
 const styles = StyleSheet.create({
 	flexOne: { flex: 1, minWidth: 0 },

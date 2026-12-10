@@ -10,7 +10,6 @@ import {
 	View,
 	useWindowDimensions,
 } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -396,7 +395,7 @@ function MetricCell({ label, value }: { label: string; value: string }) {
 	);
 }
 
-export default withNavigationItem({})(VideoPlayerScreen);
+export default VideoPlayerScreen;
 
 const styles = StyleSheet.create({
 	screen: {

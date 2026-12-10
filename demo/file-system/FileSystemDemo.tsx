@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import FileSystem, {
 	Dirs,
 	isCancelledError,
@@ -404,7 +403,7 @@ function FileSystemDemo() {
 	);
 }
 
-export default withNavigationItem({})(FileSystemDemo);
+export default FileSystemDemo;
 
 const styles = StyleSheet.create({
 	card: {

@@ -3,7 +3,6 @@
  * 键盘弹起后，点击是否落在正确的视觉位置。
  */
 import { KeyboardInsetsView } from '@sdcx/keyboard-insets';
-import { withNavigationItem } from 'hybrid-navigation';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -121,4 +120,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(TouchOffsetTest);
+export default TouchOffsetTest;

@@ -1,5 +1,4 @@
 import React, { PropsWithChildren, useState } from 'react';
-import { withNavigationItem } from 'hybrid-navigation';
 import { Animated, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import PagerView from '@sdcx/pager-view';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
@@ -106,4 +105,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(PullRefreshWithoutScrollView);
+export default PullRefreshWithoutScrollView;

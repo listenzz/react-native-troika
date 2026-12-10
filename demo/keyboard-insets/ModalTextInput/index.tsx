@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigator, withNavigationItem } from 'hybrid-navigation';
+import { useNavigator } from 'hybrid-navigation';
 import { StyleSheet, Text, View } from 'react-native';
 import { KeyboardInsetsView } from '@sdcx/keyboard-insets';
 import { Modal } from '../../components/Modal';
@@ -12,7 +12,7 @@ function ModalTextInput() {
 	const navigator = useNavigator();
 
 	const onConfirm = () => {
-		navigator.hideModal();
+		navigator.closeSelf();
 	};
 
 	return (
@@ -25,7 +25,7 @@ function ModalTextInput() {
 				<View style={styles.content}>
 					<CodeInput value={text} onValueChange={setText} />
 				</View>
-				<ModalToolbar onCancel={() => navigator.hideModal()} onConfirm={onConfirm} />
+				<ModalToolbar onCancel={() => navigator.closeSelf()} onConfirm={onConfirm} />
 			</Modal>
 		</KeyboardInsetsView>
 	);
@@ -63,4 +63,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(ModalTextInput);
+export default ModalTextInput;

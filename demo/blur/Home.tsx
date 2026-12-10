@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import { useNavigator, withNavigationItem } from 'hybrid-navigation';
+import { useNavigator } from 'hybrid-navigation';
 import {
 	isLiquidGlassSupported,
 	isNativeBlurSupported,
@@ -73,7 +73,7 @@ function Home() {
 	);
 }
 
-export default withNavigationItem({})(Home);
+export default Home;
 
 const styles = StyleSheet.create({
 	capPanel: {

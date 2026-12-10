@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { type NavigationProps, withNavigationItem } from 'hybrid-navigation';
+import { type NavigationProps } from 'hybrid-navigation';
 import Audio from '@sdcx/audio';
 import { type DemoItem, DemoList } from '../components/DemoKit';
 import { useToast } from '../overlay/Toast';
@@ -83,4 +83,4 @@ function AudioDemo({ navigator }: NavigationProps) {
 	);
 }
 
-export default withNavigationItem({})(AudioDemo);
+export default AudioDemo;

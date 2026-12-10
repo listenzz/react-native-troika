@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import { createSoundEffect, type SoundEffect, useAudioPlayer } from '@sdcx/audio';
 import {
 	DemoButton,
@@ -236,7 +235,7 @@ function SoundEffectScreen() {
 	);
 }
 
-export default withNavigationItem({})(SoundEffectScreen);
+export default SoundEffectScreen;
 
 const styles = StyleSheet.create({
 	flexOne: { flex: 1, minWidth: 0 },

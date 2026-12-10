@@ -3,7 +3,6 @@ import { ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 
 import { BottomModal } from './BottomModal';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { withNavigationItem } from 'hybrid-navigation';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import AnimatedChoiceGroup from '../components/AnimatedChoiceGroup';
 import { DemoButton, DemoPanel, DemoScreen, demoTheme } from '../components/DemoKit';
@@ -127,7 +126,7 @@ function SheetBackground() {
 	);
 }
 
-export default withNavigationItem({})(BottomSheetAnimatedHeight);
+export default BottomSheetAnimatedHeight;
 
 const styles = StyleSheet.create({
 	root: { flex: 1, backgroundColor: demoTheme.colors.background },

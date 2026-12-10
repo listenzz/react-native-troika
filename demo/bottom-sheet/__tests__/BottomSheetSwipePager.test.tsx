@@ -3,7 +3,6 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Platform } from 'react-native';
 import BottomSheetSwipePager from '../BottomSheetSwipePager';
 
-jest.mock('hybrid-navigation', () => ({ withNavigationItem: () => (component: unknown) => component }));
 jest.mock('@sdcx/bottom-sheet', () => ({ __esModule: true, default: 'BottomSheet' }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 20 }) }));
 jest.mock('../../components/DemoKit', () => ({

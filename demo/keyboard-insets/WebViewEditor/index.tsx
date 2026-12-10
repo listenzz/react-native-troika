@@ -12,7 +12,6 @@ import {
 	TextInput,
 	View,
 } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import HapticFeedback from 'react-native-haptic-feedback';
 import Reanimated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -957,7 +956,7 @@ function WebViewEditorScreen() {
 	);
 }
 
-export default withNavigationItem({})(WebViewEditorScreen);
+export default WebViewEditorScreen;
 
 const cardShadow = Platform.select({
 	ios: {

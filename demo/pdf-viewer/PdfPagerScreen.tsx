@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigator, withNavigationItem } from 'hybrid-navigation';
+import { useNavigator } from 'hybrid-navigation';
 import PagerView from '@sdcx/pager-view';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PdfViewer } from '@sdcx/pdf-viewer';
@@ -156,9 +156,7 @@ function PdfPagerScreen() {
 	);
 }
 
-export default withNavigationItem({
-	statusBarStyle: 'dark-content',
-})(PdfPagerScreen);
+export default PdfPagerScreen;
 
 const styles = StyleSheet.create({
 	root: {

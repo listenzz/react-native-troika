@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import BottomSheet, { type BottomSheetState } from '@sdcx/bottom-sheet';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { withNavigationItem } from 'hybrid-navigation';
 import { DemoButton, DemoPanel, DemoScreen, demoTheme } from '../../components/DemoKit';
 import PagerExample from '../../swipe-pager/PagerExample';
 import VerticalSlider from './VerticalSlider';
@@ -38,7 +37,7 @@ function BottomSheetSwipePager() {
 	);
 }
 
-export default withNavigationItem({})(BottomSheetSwipePager);
+export default BottomSheetSwipePager;
 
 const styles = StyleSheet.create({
 	root: { flex: 1, backgroundColor: demoTheme.colors.background },

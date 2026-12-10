@@ -1,4 +1,3 @@
-import { withNavigationItem } from 'hybrid-navigation';
 import React, { useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
@@ -111,7 +110,7 @@ export function PullRefreshFlatListNestedScrollShort() {
 	);
 }
 
-export default withNavigationItem({})(PullRefreshFlatListNestedScrollShort);
+export default PullRefreshFlatListNestedScrollShort;
 
 const styles = StyleSheet.create({
 	coordinator: {

@@ -1,4 +1,3 @@
-import { withNavigationItem } from 'hybrid-navigation';
 import React, { useRef, useState } from 'react';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -140,7 +139,7 @@ function ActionButton({
 	);
 }
 
-export default withNavigationItem({})(PullRefreshRemoveViewLog);
+export default PullRefreshRemoveViewLog;
 
 const styles = StyleSheet.create({
 	container: {

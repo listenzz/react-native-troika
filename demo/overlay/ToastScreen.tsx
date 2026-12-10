@@ -1,6 +1,5 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import Toast from './Toast';
 import { DemoButton, DemoPanel, DemoScreen, demoTheme } from '../components/DemoKit';
 
@@ -55,7 +54,7 @@ function ToastScreen() {
 	);
 }
 
-export default withNavigationItem({})(ToastScreen);
+export default ToastScreen;
 
 const styles = StyleSheet.create({
 	title: {

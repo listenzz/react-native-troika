@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavigationProps, withNavigationItem } from 'hybrid-navigation';
+import { NavigationProps } from 'hybrid-navigation';
 import { DemoItem, DemoList } from '../components/DemoKit';
 
 interface Item extends DemoItem {
@@ -47,4 +47,4 @@ function PagerViewDemo({ navigator }: NavigationProps) {
 	);
 }
 
-export default withNavigationItem({})(PagerViewDemo);
+export default PagerViewDemo;

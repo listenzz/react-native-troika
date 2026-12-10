@@ -1,4 +1,3 @@
-import { withNavigationItem } from 'hybrid-navigation';
 import React, { useState } from 'react';
 import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
@@ -272,4 +271,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(NestedScrollDynamicHeader);
+export default NestedScrollDynamicHeader;

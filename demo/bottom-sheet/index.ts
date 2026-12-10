@@ -21,6 +21,10 @@ export function registerBottomSheetComponent() {
 	Navigation.registerComponent('BottomSheetPagerView', () => BottomSheetPagerView);
 	Navigation.registerComponent('BottomSheetSwipePager', () => BottomSheetSwipePager);
 	Navigation.registerComponent('BottomSheetBackdropShadow', () => BottomSheetBackdropShadow);
-	Navigation.registerComponent('TextInputBottomSheet', () => TextInputBottomSheet);
+	Navigation.registerComponent('TextInputBottomSheet', () => TextInputBottomSheet, {
+		options: {
+			navigationBarColorAndroid: '#FFFFFF',
+		},
+	});
 	Navigation.registerComponent('BottomSheetCoordination', () => BottomSheetCoordination);
 }

@@ -5,7 +5,6 @@ import Animated, {
 	useSharedValue,
 	withSpring,
 } from 'react-native-reanimated';
-import { withNavigationItem } from 'hybrid-navigation';
 import {
 	GlassContainerView,
 	GlassView,
@@ -224,7 +223,7 @@ function LiquidGlassScreen() {
 	);
 }
 
-export default withNavigationItem({})(LiquidGlassScreen);
+export default LiquidGlassScreen;
 
 const styles = StyleSheet.create({
 	statusBanner: {

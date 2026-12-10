@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { NavigationProps, withNavigationItem } from 'hybrid-navigation';
+import { NavigationProps } from 'hybrid-navigation';
 import { DemoItem, DemoList } from '../components/DemoKit';
 import { useToast } from '../overlay/Toast';
 import { clearSamplePdfCache } from './pdfSamples';
@@ -109,4 +109,4 @@ function PdfViewerDemo({ navigator }: NavigationProps) {
 	);
 }
 
-export default withNavigationItem({})(PdfViewerDemo);
+export default PdfViewerDemo;

@@ -2,7 +2,6 @@ import React, { useMemo, useRef } from 'react';
 import { Animated, PixelRatio, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LoremIpsum } from '../../components/LoremIpsum';
 import BottomSheet, { BottomSheetOnSlideEvent } from '@sdcx/bottom-sheet';
-import { withNavigationItem } from 'hybrid-navigation';
 import PrimaryButton from '../../components/PrimaryButton';
 import { useToast } from '../../overlay/Toast';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -146,4 +145,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(BottomSheetBackdropShadow);
+export default BottomSheetBackdropShadow;

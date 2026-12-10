@@ -1,4 +1,3 @@
-import { withNavigationItem } from 'hybrid-navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
@@ -85,4 +84,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(PullRefreshFlatList);
+export default PullRefreshFlatList;

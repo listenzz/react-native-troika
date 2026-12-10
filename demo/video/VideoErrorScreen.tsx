@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import { Video, type VideoErrorEvent, type VideoSource } from '@sdcx/video';
 import {
 	DemoButton,
@@ -102,7 +101,7 @@ function VideoErrorScreen() {
 	);
 }
 
-export default withNavigationItem({})(VideoErrorScreen);
+export default VideoErrorScreen;
 
 const styles = StyleSheet.create({
 	headerRow: {

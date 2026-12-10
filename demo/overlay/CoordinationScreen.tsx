@@ -6,7 +6,7 @@ import Animated, {
 	useSharedValue,
 	withTiming,
 } from 'react-native-reanimated';
-import { useNavigator, withNavigationItem } from 'hybrid-navigation';
+import { useNavigator } from 'hybrid-navigation';
 import {
 	createOverlayChannel,
 	OverlayZIndex,
@@ -351,7 +351,7 @@ function CoordinationScreen() {
 	);
 }
 
-export default withNavigationItem({})(CoordinationScreen);
+export default CoordinationScreen;
 
 const styles = StyleSheet.create({
 	root: {

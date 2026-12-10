@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { withNavigationItem } from 'hybrid-navigation';
 
 import { DemoTopBar, demoTheme } from '../../components/DemoKit';
 import Message from './Message';
@@ -131,4 +130,4 @@ function KeyboardChat() {
 	);
 }
 
-export default withNavigationItem({})(KeyboardChat);
+export default KeyboardChat;

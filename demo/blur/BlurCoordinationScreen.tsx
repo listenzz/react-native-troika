@@ -10,7 +10,6 @@ import {
 	View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { withNavigationItem } from 'hybrid-navigation';
 import { BlurView, GlassView, isLiquidGlassSupported } from '@sdcx/blur';
 import BottomSheet, { type BottomSheetState } from '@sdcx/bottom-sheet';
 import {
@@ -282,7 +281,7 @@ function BlurCoordinationScreen() {
 	);
 }
 
-export default withNavigationItem({})(BlurCoordinationScreen);
+export default BlurCoordinationScreen;
 
 const styles = StyleSheet.create({
 	screen: {

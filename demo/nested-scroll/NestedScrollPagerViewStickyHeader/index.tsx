@@ -1,4 +1,3 @@
-import { withNavigationItem } from 'hybrid-navigation';
 import React from 'react';
 import { Animated, Image, StyleSheet } from 'react-native';
 import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
@@ -79,4 +78,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(NestedScrollPagerViewStickyHeader);
+export default NestedScrollPagerViewStickyHeader;

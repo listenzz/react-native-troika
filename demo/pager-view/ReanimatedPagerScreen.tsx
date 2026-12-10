@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import Reanimated, {
 	Extrapolation,
 	interpolate,
@@ -252,4 +251,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(ReanimatedPagerScreen);
+export default ReanimatedPagerScreen;

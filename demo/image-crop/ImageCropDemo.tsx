@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { NavigationProps, withNavigationItem } from 'hybrid-navigation';
+import { NavigationProps } from 'hybrid-navigation';
 import { pickMedia } from '@sdcx/media-picker';
 import FileSystem, { stripFileUri } from '@sdcx/file-system';
 import { cropImage, getImageInfo, type ImageInfo } from '@sdcx/image-crop';
@@ -415,7 +415,7 @@ function ImageCropDemo({ navigator }: NavigationProps) {
 	);
 }
 
-export default withNavigationItem({})(ImageCropDemo);
+export default ImageCropDemo;
 
 const styles = StyleSheet.create({
 	headerStack: {

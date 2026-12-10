@@ -1,4 +1,3 @@
-import { withNavigationItem } from 'hybrid-navigation';
 import React, { useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView, FlatList } from 'react-native-gesture-handler';
@@ -151,7 +150,7 @@ const Item = ({ title, index }: { title: string; index: number }) => {
 	);
 };
 
-export default withNavigationItem({})(PullRefreshGestureHandlerFlatListNestedScrollShort);
+export default PullRefreshGestureHandlerFlatListNestedScrollShort;
 
 const styles = StyleSheet.create({
 	coordinator: {

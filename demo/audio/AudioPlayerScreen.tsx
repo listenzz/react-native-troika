@@ -6,7 +6,6 @@ import Animated, {
 	useAnimatedStyle,
 	useSharedValue,
 } from 'react-native-reanimated';
-import { withNavigationItem } from 'hybrid-navigation';
 import Audio, { type RemoteCommandEvent, useAudioPlayer } from '@sdcx/audio';
 import {
 	DemoButton,
@@ -426,7 +425,7 @@ function AudioPlayerScreen() {
 	);
 }
 
-export default withNavigationItem({})(AudioPlayerScreen);
+export default AudioPlayerScreen;
 
 const styles = StyleSheet.create({
 	flexOne: { flex: 1, minWidth: 0 },

@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import PagerView from '@sdcx/pager-view';
-import { withNavigationItem } from 'hybrid-navigation';
 import { Video } from '@sdcx/video';
 import { DemoButton, DemoPanel, DemoSafeAreaView, DemoTopBar, demoTheme } from '../components/DemoKit';
 import { LOCAL_MOV_SOURCE, LOCAL_MP4_SOURCE } from './videoSamples';
@@ -156,7 +155,7 @@ function VideoPagerScreen() {
 	);
 }
 
-export default withNavigationItem({})(VideoPagerScreen);
+export default VideoPagerScreen;
 
 const styles = StyleSheet.create({
 	screen: {

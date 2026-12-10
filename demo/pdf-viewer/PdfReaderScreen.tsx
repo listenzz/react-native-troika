@@ -7,7 +7,7 @@ import {
 	Text,
 	View,
 } from 'react-native';
-import { type NavigationItem, useNavigator, withNavigationItem } from 'hybrid-navigation';
+import { type NavigationItem, useNavigator } from 'hybrid-navigation';
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
 	PdfViewer,
@@ -465,9 +465,7 @@ function PdfReaderScreen({
 	);
 }
 
-export default withNavigationItem({
-	statusBarStyle: 'dark-content',
-})(PdfReaderScreen);
+export default PdfReaderScreen;
 
 const styles = StyleSheet.create({
 	root: {

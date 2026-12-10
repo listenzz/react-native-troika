@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import Alert from './Alert';
 import { DemoButton, DemoPanel, DemoPill, DemoScreen, demoTheme } from '../components/DemoKit';
 
@@ -62,7 +61,7 @@ function AlertScreen() {
 	);
 }
 
-export default withNavigationItem({})(AlertScreen);
+export default AlertScreen;
 
 const styles = StyleSheet.create({
 	title: {

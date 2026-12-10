@@ -11,7 +11,6 @@ import {
 	TextInput,
 	View,
 } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import HapticFeedback from 'react-native-haptic-feedback';
 import Reanimated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -944,7 +943,7 @@ function EnrichedEditorScreen() {
 	);
 }
 
-export default withNavigationItem({})(EnrichedEditorScreen);
+export default EnrichedEditorScreen;
 
 const cardShadow = Platform.select({
 	ios: {

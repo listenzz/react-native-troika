@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
-import { useNavigator, withNavigationItem } from 'hybrid-navigation';
+import { useNavigator } from 'hybrid-navigation';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DemoButton, DemoPanel, DemoScreen, demoTheme } from '../components/DemoKit';
 import PagerExample from './PagerExample';
@@ -33,7 +33,7 @@ function SwipePagerDemo() {
 	);
 }
 
-export default withNavigationItem({})(SwipePagerDemo);
+export default SwipePagerDemo;
 
 const styles = StyleSheet.create({
 	root: { flex: 1 },

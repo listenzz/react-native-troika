@@ -14,7 +14,7 @@ export function Modal(props: PropsWithChildren<ModalProps>) {
 
 	const onPress = () => {
 		if (cancelable) {
-			navigator.hideModal();
+			navigator.closeSelf();
 		}
 	};
 

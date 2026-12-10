@@ -1,4 +1,3 @@
-import { withNavigationItem } from 'hybrid-navigation';
 import React from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import PagerView from '@sdcx/pager-view';
@@ -64,4 +63,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(PullRefreshPagerView);
+export default PullRefreshPagerView;

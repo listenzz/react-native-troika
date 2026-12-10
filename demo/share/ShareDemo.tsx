@@ -1,6 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import FileSystem, { Dirs, joinPath } from '@sdcx/file-system';
 import Share, {
 	IOSActivityType,
@@ -404,7 +403,7 @@ function ShareDemo() {
 	);
 }
 
-export default withNavigationItem({})(ShareDemo);
+export default ShareDemo;
 
 const styles = StyleSheet.create({
 	card: {

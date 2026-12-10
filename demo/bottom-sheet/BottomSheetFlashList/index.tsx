@@ -2,7 +2,6 @@ import React from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LoremIpsum } from '../../components/LoremIpsum';
 import BottomSheet from '@sdcx/bottom-sheet';
-import { withNavigationItem } from 'hybrid-navigation';
 import Contacts from '../../components/contacts/Contacts';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DemoPanel, DemoTopBar, demoTheme } from '../../components/DemoKit';
@@ -95,4 +94,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(BottomSheetFlashList);
+export default BottomSheetFlashList;

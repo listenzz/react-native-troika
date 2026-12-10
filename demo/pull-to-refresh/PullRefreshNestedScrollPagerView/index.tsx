@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Animated, Image, StyleSheet } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
 import PagerView from '@sdcx/pager-view';
@@ -95,4 +94,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(PullRefreshNestedScrollPagerView);
+export default PullRefreshNestedScrollPagerView;

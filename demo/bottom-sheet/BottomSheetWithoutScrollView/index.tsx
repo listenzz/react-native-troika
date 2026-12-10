@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LoremIpsum } from '../../components/LoremIpsum';
 import BottomSheet, { BottomSheetState, BottomSheetOnStateChangedEvent } from '@sdcx/bottom-sheet';
-import { withNavigationItem } from 'hybrid-navigation';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToast } from '../../overlay/Toast';
 import { DemoPanel, DemoPill, DemoTopBar, demoTheme } from '../../components/DemoKit';
@@ -201,4 +200,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(BottomSheetWithoutScrollView);
+export default BottomSheetWithoutScrollView;

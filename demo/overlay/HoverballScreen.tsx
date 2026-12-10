@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, Switch } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import Hoverball from './Hoverball';
 import { DemoPanel, DemoPill, DemoScreen, demoTheme } from '../components/DemoKit';
 
@@ -46,7 +45,7 @@ function FloatingBall() {
 	);
 }
 
-export default withNavigationItem({})(FloatingBall);
+export default FloatingBall;
 
 const styles = StyleSheet.create({
 	row: {

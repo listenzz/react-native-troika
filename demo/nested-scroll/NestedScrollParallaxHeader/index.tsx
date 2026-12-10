@@ -1,6 +1,5 @@
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 
 import { NestedScrollView } from '@sdcx/nested-scroll';
 
@@ -64,4 +63,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(NestedScrollParallaxHeader);
+export default NestedScrollParallaxHeader;

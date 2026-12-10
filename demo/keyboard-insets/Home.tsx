@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigator, withNavigationItem } from 'hybrid-navigation';
+import { useNavigator } from 'hybrid-navigation';
 import { DemoItem, DemoList } from '../components/DemoKit';
 
 interface Item extends DemoItem {
@@ -74,4 +74,4 @@ function Home() {
 	);
 }
 
-export default withNavigationItem({})(Home);
+export default Home;

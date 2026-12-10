@@ -6,8 +6,7 @@ import TextInputBottomSheet from '../TextInputBottomSheet';
 jest.mock('@sdcx/keyboard-insets', () => ({ KeyboardInsetsView: 'KeyboardHost' }));
 jest.mock('../BottomModal', () => ({ BottomModal: 'BottomModal' }));
 jest.mock('hybrid-navigation', () => ({
-	useNavigator: () => ({ hideModal: jest.fn() }),
-	withNavigationItem: () => (component: unknown) => component,
+	useNavigator: () => ({ closeSelf: jest.fn() }),
 }));
 jest.mock('react-native-safe-area-context', () => ({
 	useSafeAreaInsets: () => ({ top: 0, bottom: 34 }),

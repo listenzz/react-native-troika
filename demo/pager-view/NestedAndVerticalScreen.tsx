@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import PagerView from '@sdcx/pager-view';
 import { DemoSafeAreaView, DemoTopBar, demoTheme, demoTint } from '../components/DemoKit';
 
@@ -302,4 +301,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(NestedAndVerticalScreen);
+export default NestedAndVerticalScreen;

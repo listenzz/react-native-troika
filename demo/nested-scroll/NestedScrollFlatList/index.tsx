@@ -1,4 +1,3 @@
-import { withNavigationItem } from 'hybrid-navigation';
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
@@ -55,4 +54,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(NestedScrollFlatList);
+export default NestedScrollFlatList;

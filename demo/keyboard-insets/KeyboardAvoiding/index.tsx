@@ -1,5 +1,4 @@
 import React, { useRef, useState } from 'react';
-import { withNavigationItem } from 'hybrid-navigation';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardInsetsView } from '@sdcx/keyboard-insets';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -233,7 +232,7 @@ function FixedComposer() {
 	);
 }
 
-export default withNavigationItem({})(KeyboardAvoiding);
+export default KeyboardAvoiding;
 
 const styles = StyleSheet.create({
 	screen: {

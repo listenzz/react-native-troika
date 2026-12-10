@@ -2,7 +2,6 @@ import BottomSheet, { type BottomSheetState } from '@sdcx/bottom-sheet';
 import { KeyboardInsetsView } from '@sdcx/keyboard-insets';
 import { NestedScrollView, NestedScrollViewHeader } from '@sdcx/nested-scroll';
 import { PullToRefresh } from '@sdcx/pull-to-refresh';
-import { withNavigationItem } from 'hybrid-navigation';
 import React, { useRef, useState } from 'react';
 import {
 	FlatList,
@@ -613,4 +612,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(BottomSheetCoordination);
+export default BottomSheetCoordination;

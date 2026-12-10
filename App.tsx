@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useNavigator, withNavigationItem } from 'hybrid-navigation';
+import { useNavigator } from 'hybrid-navigation';
 import { DemoBrandMark } from './demo/components/DemoBrandMark';
 import { DemoItem, DemoList, DemoSection, demoTheme } from './demo/components/DemoKit';
 
@@ -221,7 +221,7 @@ function HomeFooter() {
 	);
 }
 
-export default withNavigationItem({})(App);
+export default App;
 
 const styles = StyleSheet.create({
 	header: {

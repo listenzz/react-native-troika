@@ -1,7 +1,6 @@
 /* eslint-disable no-bitwise */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import Archive, {
 	type ArchiveErrorCode,
 	type ArchiveProgressEvent,
@@ -867,7 +866,7 @@ function ArchiveDemo() {
 	);
 }
 
-export default withNavigationItem({})(ArchiveDemo);
+export default ArchiveDemo;
 
 const styles = StyleSheet.create({
 	card: {

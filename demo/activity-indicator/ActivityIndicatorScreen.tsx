@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import ActivityIndicator from '@sdcx/activity-indicator';
-import { withNavigationItem } from 'hybrid-navigation';
 import { DemoPanel, DemoPill, DemoScreen, demoTheme, demoTint } from '../components/DemoKit';
 
 const SWATCHES = [
@@ -122,7 +121,7 @@ function ActivityIndicatorScreen() {
 	);
 }
 
-export default withNavigationItem({})(ActivityIndicatorScreen);
+export default ActivityIndicatorScreen;
 
 const styles = StyleSheet.create({
 	previewHeader: {

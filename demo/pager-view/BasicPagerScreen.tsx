@@ -8,7 +8,6 @@ import {
 	TextInput,
 	View,
 } from 'react-native';
-import { withNavigationItem } from 'hybrid-navigation';
 import PagerView, { type PagerViewOverScrollMode } from '@sdcx/pager-view';
 import TabBar from '../components/TabBar';
 import usePagerView from '../components/usePagerView';
@@ -327,4 +326,4 @@ const styles = StyleSheet.create({
 	},
 });
 
-export default withNavigationItem({})(BasicPagerScreen);
+export default BasicPagerScreen;

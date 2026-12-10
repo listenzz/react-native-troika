@@ -1,4 +1,3 @@
-import { withNavigationItem } from 'hybrid-navigation';
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView, FlatList } from 'react-native-gesture-handler';
@@ -114,7 +113,7 @@ const Item = ({ title, index }: { title: string; index: number }) => {
 	);
 };
 
-export default withNavigationItem({})(GestureHandlerFlatList);
+export default GestureHandlerFlatList;
 
 const styles = StyleSheet.create({
 	safeArea: {
