@@ -2132,7 +2132,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNNestedScrollView (1.1.1):
+  - RNNestedScrollView (1.1.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3083,7 +3083,7 @@ SPEC CHECKSUMS:
   RNImageCrop: 00f6e864c9b3a715e6ae1160b425b97470369808
   RNKeyboardInsets: 68b2f87fe42b001c9540e54776e3474e397288a9
   RNMediaPicker: 2f2595587f5504fdff00da596ea4615e4eab2f26
-  RNNestedScrollView: ff81b00835115a939bc0ef23899aa0761f9bf750
+  RNNestedScrollView: cdacbf6649118fd53463268719142902f430b99c
   RNOverlay: 346aee2327128c1a6b19f1a80905c25a1a5cfd55
   RNPagerView: b100acab64221fa12b78ecce070851cde605f9d6
   RNPdfViewer: 2497d1669e48e8845979962e233bc0ee0a1c377b
